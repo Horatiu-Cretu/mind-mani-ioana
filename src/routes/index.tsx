@@ -281,15 +281,18 @@ function Index() {
             <a href="#preturi" className="transition-colors hover:text-vermilion">
               Prețuri
             </a>
+            <a href="#programari" className="transition-colors hover:text-vermilion">
+              Programări
+            </a>
             <a href="#acreditare" className="transition-colors hover:text-vermilion">
               Acreditare
             </a>
           </nav>
           <a
-            href="#preturi"
+            href="#programari"
             className="border-2 border-ink bg-vermilion px-4 py-2 font-mono text-[11px] font-bold uppercase tracking-widest text-cream shadow-[3px_3px_0_0_var(--color-ink)] transition-all hover:-translate-y-0.5 hover:bg-ink active:translate-y-0 active:shadow-none"
           >
-            Vezi prețurile
+            Programează-te
           </a>
         </div>
       </header>
@@ -438,8 +441,9 @@ function Index() {
                 Prețuri clare
               </h2>
             </div>
-            <p className="max-w-[32ch] font-mono text-xs leading-relaxed text-ink/60">
-              Tarife în lei, stabilite înainte de ședință. Fără costuri ascunse.
+            <p className="max-w-[36ch] font-mono text-xs leading-relaxed text-ink/60">
+              Tarife în lei, stabilite înainte de ședință. Fără costuri ascunse. Plata se
+              efectuează la finalul programării.
             </p>
           </div>
 
@@ -487,11 +491,14 @@ function Index() {
           </div>
         </section>
 
+        {/* PROGRAMĂRI */}
+        <SectiuneProgramari />
+
         {/* ACREDITARE */}
         <section id="acreditare" className="pb-14 sm:pb-20">
           <div className="mb-10">
             <p className="font-mono text-[11px] font-bold uppercase tracking-[0.25em] text-vermilion">
-              03 — Acreditare
+              04 — Acreditare
             </p>
             <h2 className="mt-2 max-w-[20ch] font-display text-4xl uppercase leading-none tracking-tight sm:text-5xl">
               Acreditată în domeniu
