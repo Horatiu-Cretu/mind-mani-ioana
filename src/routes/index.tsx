@@ -67,6 +67,204 @@ const tarife = [
   { nume: "Întreținere gel", detalii: "Refill la 3–4 săptămâni", pret: "110 lei", accent: false },
 ];
 
+const servicii = [
+  "Manichiură clasică — 90 lei",
+  "Gel + culoare — 140 lei",
+  "Nail art manual — 180 lei",
+  "Întreținere gel — 110 lei",
+  "Pachet complet — 270 lei",
+];
+
+function SectiuneProgramari() {
+  const [date, setDate] = useState("");
+  const [time, setTime] = useState("");
+  const [name, setName] = useState("");
+  const [phone, setPhone] = useState("");
+  const [service, setService] = useState(servicii[0]);
+  const [notes, setNotes] = useState("");
+  const [done, setDone] = useState(false);
+
+  const today = new Date().toISOString().slice(0, 10);
+
+  const availability = useQuery({
+    queryKey: ["availability", date],
+    queryFn: () => getAvailability({ data: { date } }),
+    enabled: Boolean(date),
+  });
+
+  const booking = useMutation({
+    mutationFn: () =>
+      createBooking({ data: { name, phone, service, date, time, notes: notes || undefined } }),
+    onSuccess: () => setDone(true),
+  });
+
+  const inputCls =
+    "w-full border-2 border-ink bg-cream px-4 py-3 font-body text-sm outline-none transition-colors focus:bg-mustard/20";
+  const labelCls = "mb-1 block font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-ink/60";
+
+  return (
+    <section id="programari" className="pb-14 sm:pb-20">
+      <div className="mb-10 flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <p className="font-mono text-[11px] font-bold uppercase tracking-[0.25em] text-vermilion">
+            03 — Programări
+          </p>
+          <h2 className="mt-2 font-display text-4xl uppercase tracking-tight sm:text-5xl">
+            Rezervă-ți locul
+          </h2>
+        </div>
+        <p className="max-w-[32ch] font-mono text-xs leading-relaxed text-ink/60">
+          Alegi ziua și ora, iar programarea intră direct în calendarul meu.
+        </p>
+      </div>
+
+      <div className="grid grid-cols-12 gap-4">
+        <div className="col-span-12 border-4 border-ink bg-paper p-6 sm:p-8 md:col-span-7">
+          {done ? (
+            <div className="flex h-full flex-col items-start justify-center gap-4">
+              <p className="font-display text-3xl uppercase leading-tight sm:text-4xl">
+                Programare <span className="text-vermilion">confirmată!</span>
+              </p>
+              <p className="leading-relaxed text-ink/75">
+                Te aștept pe <strong>{date}</strong> la ora <strong>{time}</strong> pentru{" "}
+                <strong>{service}</strong>. Programarea a intrat deja în calendarul meu.
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  setDone(false);
+                  setTime("");
+                }}
+                className="border-2 border-ink bg-cream px-5 py-2 font-mono text-[11px] font-bold uppercase tracking-widest shadow-[3px_3px_0_0_var(--color-ink)] transition-all hover:-translate-y-0.5 hover:bg-mustard active:translate-y-0 active:shadow-none"
+              >
+                Fă altă programare
+              </button>
+            </div>
+          ) : (
+            <form
+              className="grid grid-cols-1 gap-5 sm:grid-cols-2"
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (date && time && name && phone) booking.mutate();
+              }}
+            >
+              <div>
+                <label className={labelCls} htmlFor="bk-name">Nume</label>
+                <input id="bk-name" required value={name} onChange={(e) => setName(e.target.value)} className={inputCls} placeholder="Numele tău" />
+              </div>
+              <div>
+                <label className={labelCls} htmlFor="bk-phone">Telefon</label>
+                <input id="bk-phone" required type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} className={inputCls} placeholder="07xx xxx xxx" />
+              </div>
+              <div className="sm:col-span-2">
+                <label className={labelCls} htmlFor="bk-service">Serviciu</label>
+                <select id="bk-service" value={service} onChange={(e) => setService(e.target.value)} className={inputCls}>
+                  {servicii.map((s) => (
+                    <option key={s} value={s}>{s}</option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className={labelCls} htmlFor="bk-date">Ziua</label>
+                <input
+                  id="bk-date"
+                  required
+                  type="date"
+                  min={today}
+                  value={date}
+                  onChange={(e) => {
+                    setDate(e.target.value);
+                    setTime("");
+                  }}
+                  className={inputCls}
+                />
+              </div>
+              <div>
+                <span className={labelCls}>Ora</span>
+                {!date ? (
+                  <p className="border-2 border-dashed border-ink/40 px-4 py-3 text-sm text-ink/50">
+                    Alege întâi ziua
+                  </p>
+                ) : availability.isPending ? (
+                  <p className="border-2 border-dashed border-ink/40 px-4 py-3 text-sm text-ink/50">
+                    Verific orele libere…
+                  </p>
+                ) : availability.isError ? (
+                  <p className="border-2 border-vermilion px-4 py-3 text-sm text-vermilion">
+                    Nu am putut verifica disponibilitatea. Încearcă din nou.
+                  </p>
+                ) : availability.data.slots.length === 0 ? (
+                  <p className="border-2 border-dashed border-ink/40 px-4 py-3 text-sm text-ink/50">
+                    Nicio oră liberă în această zi
+                  </p>
+                ) : (
+                  <div className="flex flex-wrap gap-2">
+                    {availability.data.slots.map((t) => (
+                      <button
+                        key={t}
+                        type="button"
+                        onClick={() => setTime(t)}
+                        className={`border-2 border-ink px-3 py-1.5 font-mono text-xs font-bold transition-all ${
+                          time === t
+                            ? "bg-ink text-cream shadow-[2px_2px_0_0_var(--color-vermilion)]"
+                            : "bg-cream hover:bg-mustard/40"
+                        }`}
+                      >
+                        {t}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+              <div className="sm:col-span-2">
+                <label className={labelCls} htmlFor="bk-notes">Note (opțional)</label>
+                <textarea id="bk-notes" value={notes} onChange={(e) => setNotes(e.target.value)} rows={2} className={inputCls} placeholder="Inspirație, preferințe de culoare…" />
+              </div>
+              {booking.isError && (
+                <p className="border-2 border-vermilion bg-vermilion/10 px-4 py-3 text-sm text-vermilion sm:col-span-2">
+                  {booking.error.message}
+                </p>
+              )}
+              <div className="sm:col-span-2">
+                <button
+                  type="submit"
+                  disabled={!date || !time || !name || !phone || booking.isPending}
+                  className="w-full border-2 border-ink bg-vermilion px-6 py-4 font-mono text-xs font-bold uppercase tracking-widest text-cream shadow-[4px_4px_0_0_var(--color-ink)] transition-all hover:-translate-y-0.5 hover:bg-ink active:translate-y-0 active:shadow-none disabled:cursor-not-allowed disabled:opacity-50 disabled:shadow-none"
+                >
+                  {booking.isPending ? "Se trimite…" : "Confirmă programarea"}
+                </button>
+              </div>
+            </form>
+          )}
+        </div>
+
+        <div className="col-span-12 flex flex-col gap-4 md:col-span-5">
+          <div className="border-4 border-ink bg-cobalt p-6 text-cream">
+            <p className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-cream/70">
+              Cum funcționează
+            </p>
+            <p className="mt-2 leading-relaxed text-cream/90">
+              Alegi ziua și ora din orele libere, iar programarea apare instant în
+              calendarul meu Google. Primești confirmare pe loc.
+            </p>
+          </div>
+          <div className="border-4 border-ink bg-mustard p-6">
+            <p className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-ink/60">
+              Plată
+            </p>
+            <p className="mt-2 font-display text-2xl uppercase leading-tight">
+              Plata se efectuează la finalul programării
+            </p>
+            <p className="mt-3 text-sm text-ink/75">
+              Nu plătești nimic în avans — achiți cash sau cu cardul după ședință.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
 function Index() {
   return (
     <div className="min-h-screen bg-cream font-body text-ink antialiased">
