@@ -1,12 +1,15 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { getAvailability, createBooking } from "@/lib/booking.functions";
+import { Calendar } from "@/components/ui/calendar";
+import { Button } from "@/components/ui/button";
 import heroImg from "@/assets/hero-popart.jpg";
 import galerie1 from "@/assets/galerie-1.jpg";
 import galerie2 from "@/assets/galerie-2.jpg";
 import galerie3 from "@/assets/galerie-3.jpg";
 import galerie4 from "@/assets/galerie-4.jpg";
+import pisicaKissy from "@/assets/pisica-kissy.png";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -75,26 +78,94 @@ const servicii = [
   "Pachet complet — 270 lei",
 ];
 
+function formatDateKey(value: Date) {
+  const year = value.getFullYear();
+  const month = String(value.getMonth() + 1).padStart(2, "0");
+  const day = String(value.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
+function formatMonthKey(value: Date) {
+  return formatDateKey(value).slice(0, 7);
+}
+
+function PisicaMesaj({ mesaj, className = "" }: { mesaj: string; className?: string }) {
+  return (
+    <div className={`relative flex items-end ${className}`} aria-live="polite">
+      <div className="relative z-10 mb-24 max-w-44 border-4 border-ink bg-paper px-4 py-3 font-mono text-xs font-bold leading-relaxed shadow-[4px_4px_0_0_var(--color-ink)] before:absolute before:-bottom-4 before:right-5 before:size-7 before:rotate-45 before:border-b-4 before:border-r-4 before:border-ink before:bg-paper">
+        {mesaj}
+      </div>
+      <img
+        src={pisicaKissy}
+        alt="Pisică roz cu o expresie de pupic"
+        loading="lazy"
+        width={1024}
+        height={1024}
+        className="-ml-5 w-36 shrink-0 drop-shadow-[4px_4px_0_var(--color-ink)] sm:w-44"
+      />
+    </div>
+  );
+}
+
+function PisicaGalerie() {
+  const [visible, setVisible] = useState(false);
+
+  useEffect(() => {
+    let hideTimer: ReturnType<typeof setTimeout> | undefined;
+    let showTimer: ReturnType<typeof setTimeout> | undefined;
+    const schedule = () => {
+      const delay = 10_000 + Math.floor(Math.random() * 20_001);
+      showTimer = setTimeout(() => {
+        setVisible(true);
+        hideTimer = setTimeout(() => {
+          setVisible(false);
+          schedule();
+        }, 6_000);
+      }, delay);
+    };
+    schedule();
+    return () => {
+      if (showTimer) clearTimeout(showTimer);
+      if (hideTimer) clearTimeout(hideTimer);
+    };
+  }, []);
+
+  if (!visible) return null;
+  return (
+    <div className="pointer-events-none fixed bottom-3 right-3 z-50 cat-pop sm:bottom-6 sm:right-6">
+      <PisicaMesaj mesaj="Miau, ce alegi?" />
+    </div>
+  );
+}
+
 function SectiuneProgramari() {
-  const [date, setDate] = useState("");
+  const [selectedDate, setSelectedDate] = useState<Date>();
+  const [month, setMonth] = useState(() => new Date());
   const [time, setTime] = useState("");
   const [name, setName] = useState("");
+  const [instagram, setInstagram] = useState("");
   const [phone, setPhone] = useState("");
   const [service, setService] = useState(servicii[0]);
   const [notes, setNotes] = useState("");
   const [done, setDone] = useState(false);
 
-  const today = new Date().toISOString().slice(0, 10);
+  const date = selectedDate ? formatDateKey(selectedDate) : "";
+  const monthKey = formatMonthKey(month);
 
   const availability = useQuery({
-    queryKey: ["availability", date],
-    queryFn: () => getAvailability({ data: { date } }),
-    enabled: Boolean(date),
+    queryKey: ["availability", monthKey],
+    queryFn: () => getAvailability({ data: { month: monthKey } }),
   });
+
+  const availableDates = useMemo(
+    () => new Set(Object.keys(availability.data?.slotsByDate ?? {})),
+    [availability.data],
+  );
+  const selectedSlots = date ? availability.data?.slotsByDate[date] ?? [] : [];
 
   const booking = useMutation({
     mutationFn: () =>
-      createBooking({ data: { name, phone, service, date, time, notes: notes || undefined } }),
+      createBooking({ data: { name, instagram, phone: phone || undefined, service, date, time, notes: notes || undefined } }),
     onSuccess: () => setDone(true),
   });
 
@@ -121,7 +192,8 @@ function SectiuneProgramari() {
       <div className="grid grid-cols-12 gap-4">
         <div className="col-span-12 border-4 border-ink bg-paper p-6 sm:p-8 md:col-span-7">
           {done ? (
-            <div className="flex h-full flex-col items-start justify-center gap-4">
+            <div className="flex h-full flex-col items-start justify-center gap-5">
+              <PisicaMesaj mesaj="Ne vedem la programare" className="self-center" />
               <p className="font-display text-3xl uppercase leading-tight sm:text-4xl">
                 Programare <span className="text-vermilion">confirmată!</span>
               </p>
@@ -129,23 +201,25 @@ function SectiuneProgramari() {
                 Te aștept pe <strong>{date}</strong> la ora <strong>{time}</strong> pentru{" "}
                 <strong>{service}</strong>. Programarea a intrat deja în calendarul meu.
               </p>
-              <button
+              <Button
                 type="button"
                 onClick={() => {
                   setDone(false);
                   setTime("");
+                  setSelectedDate(undefined);
                 }}
-                className="border-2 border-ink bg-cream px-5 py-2 font-mono text-[11px] font-bold uppercase tracking-widest shadow-[3px_3px_0_0_var(--color-ink)] transition-all hover:-translate-y-0.5 hover:bg-mustard active:translate-y-0 active:shadow-none"
+                variant="outline"
+                className="rounded-none border-2 border-ink bg-cream px-5 py-2 font-mono text-[11px] font-bold uppercase tracking-widest shadow-[3px_3px_0_0_var(--color-ink)] transition-all hover:-translate-y-0.5 hover:bg-mustard active:translate-y-0 active:shadow-none"
               >
                 Fă altă programare
-              </button>
+              </Button>
             </div>
           ) : (
             <form
               className="grid grid-cols-1 gap-5 sm:grid-cols-2"
               onSubmit={(e) => {
                 e.preventDefault();
-                if (date && time && name && phone) booking.mutate();
+                if (date && time && name && instagram) booking.mutate();
               }}
             >
               <div>
@@ -153,10 +227,14 @@ function SectiuneProgramari() {
                 <input id="bk-name" required value={name} onChange={(e) => setName(e.target.value)} className={inputCls} placeholder="Numele tău" />
               </div>
               <div>
-                <label className={labelCls} htmlFor="bk-phone">Telefon</label>
-                <input id="bk-phone" required type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} className={inputCls} placeholder="07xx xxx xxx" />
+                <label className={labelCls} htmlFor="bk-instagram">Instagram</label>
+                <input id="bk-instagram" required value={instagram} onChange={(e) => setInstagram(e.target.value)} className={inputCls} placeholder="@contul_tău" autoComplete="off" />
               </div>
-              <div className="sm:col-span-2">
+              <div>
+                <label className={labelCls} htmlFor="bk-phone">Telefon (opțional)</label>
+                <input id="bk-phone" type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} className={inputCls} placeholder="07xx xxx xxx" />
+              </div>
+              <div>
                 <label className={labelCls} htmlFor="bk-service">Serviciu</label>
                 <select id="bk-service" value={service} onChange={(e) => setService(e.target.value)} className={inputCls}>
                   {servicii.map((s) => (
@@ -164,54 +242,74 @@ function SectiuneProgramari() {
                   ))}
                 </select>
               </div>
-              <div>
-                <label className={labelCls} htmlFor="bk-date">Ziua</label>
-                <input
-                  id="bk-date"
-                  required
-                  type="date"
-                  min={today}
-                  value={date}
-                  onChange={(e) => {
-                    setDate(e.target.value);
-                    setTime("");
-                  }}
-                  className={inputCls}
-                />
+              <div className="sm:col-span-2">
+                <span className={labelCls}>Alege ziua din calendar</span>
+                <div className="border-2 border-ink bg-cream p-2 sm:p-4">
+                  {availability.isPending ? (
+                    <p className="p-8 text-center font-mono text-xs text-ink/55">Încarc disponibilitățile…</p>
+                  ) : availability.isError ? (
+                    <p className="border-2 border-vermilion bg-vermilion/10 p-4 text-sm text-vermilion">Nu am putut încărca luna. Încearcă din nou.</p>
+                  ) : (
+                    <Calendar
+                      mode="single"
+                      selected={selectedDate}
+                      month={month}
+                      onMonthChange={(nextMonth) => {
+                        setMonth(nextMonth);
+                        setSelectedDate(undefined);
+                        setTime("");
+                      }}
+                      onSelect={(nextDate) => {
+                        setSelectedDate(nextDate);
+                        setTime("");
+                      }}
+                      disabled={(day) => !availableDates.has(formatDateKey(day))}
+                      modifiers={{ available: (day) => availableDates.has(formatDateKey(day)) }}
+                      modifiersClassNames={{ available: "bg-mustard/45 font-bold" }}
+                      fromMonth={new Date()}
+                      className="mx-auto w-full bg-transparent [--cell-size:2.55rem] sm:[--cell-size:3.25rem]"
+                      classNames={{
+                        root: "w-full",
+                        month: "w-full",
+                        month_caption: "font-display text-xl uppercase",
+                        weekday: "font-mono text-[10px] font-bold uppercase text-ink/55",
+                        day: "border border-ink/20",
+                        today: "outline-2 outline-offset-[-2px] outline-vermilion",
+                        disabled: "text-ink/25 opacity-60",
+                      }}
+                    />
+                  )}
+                </div>
+                <div className="mt-3 flex items-center gap-2 font-mono text-[10px] font-bold uppercase tracking-wider text-ink/55">
+                  <span className="size-3 border border-ink bg-mustard/45" /> zile cu locuri disponibile
+                </div>
               </div>
-              <div>
-                <span className={labelCls}>Ora</span>
-                {!date ? (
+              <div className="sm:col-span-2">
+                <span className={labelCls}>Ora disponibilă</span>
+                {!selectedDate ? (
                   <p className="border-2 border-dashed border-ink/40 px-4 py-3 text-sm text-ink/50">
-                    Alege întâi ziua
+                    Alege o zi evidențiată în calendar
                   </p>
-                ) : availability.isPending ? (
-                  <p className="border-2 border-dashed border-ink/40 px-4 py-3 text-sm text-ink/50">
-                    Verific orele libere…
-                  </p>
-                ) : availability.isError ? (
-                  <p className="border-2 border-vermilion px-4 py-3 text-sm text-vermilion">
-                    Nu am putut verifica disponibilitatea. Încearcă din nou.
-                  </p>
-                ) : availability.data.slots.length === 0 ? (
+                ) : selectedSlots.length === 0 ? (
                   <p className="border-2 border-dashed border-ink/40 px-4 py-3 text-sm text-ink/50">
                     Nicio oră liberă în această zi
                   </p>
                 ) : (
                   <div className="flex flex-wrap gap-2">
-                    {availability.data.slots.map((t) => (
-                      <button
+                    {selectedSlots.map((t) => (
+                      <Button
                         key={t}
                         type="button"
                         onClick={() => setTime(t)}
-                        className={`border-2 border-ink px-3 py-1.5 font-mono text-xs font-bold transition-all ${
+                        variant="outline"
+                        className={`rounded-none border-2 border-ink px-3 py-1.5 font-mono text-xs font-bold transition-all ${
                           time === t
                             ? "bg-ink text-cream shadow-[2px_2px_0_0_var(--color-vermilion)]"
                             : "bg-cream hover:bg-mustard/40"
                         }`}
                       >
                         {t}
-                      </button>
+                      </Button>
                     ))}
                   </div>
                 )}
@@ -226,13 +324,13 @@ function SectiuneProgramari() {
                 </p>
               )}
               <div className="sm:col-span-2">
-                <button
+                <Button
                   type="submit"
-                  disabled={!date || !time || !name || !phone || booking.isPending}
-                  className="w-full border-2 border-ink bg-vermilion px-6 py-4 font-mono text-xs font-bold uppercase tracking-widest text-cream shadow-[4px_4px_0_0_var(--color-ink)] transition-all hover:-translate-y-0.5 hover:bg-ink active:translate-y-0 active:shadow-none disabled:cursor-not-allowed disabled:opacity-50 disabled:shadow-none"
+                  disabled={!date || !time || !name || !instagram || booking.isPending}
+                  className="h-auto w-full rounded-none border-2 border-ink bg-vermilion px-6 py-4 font-mono text-xs font-bold uppercase tracking-widest text-cream shadow-[4px_4px_0_0_var(--color-ink)] transition-all hover:-translate-y-0.5 hover:bg-ink active:translate-y-0 active:shadow-none disabled:cursor-not-allowed disabled:opacity-50 disabled:shadow-none"
                 >
                   {booking.isPending ? "Se trimite…" : "Confirmă programarea"}
-                </button>
+                </Button>
               </div>
             </form>
           )}
@@ -244,8 +342,8 @@ function SectiuneProgramari() {
               Cum funcționează
             </p>
             <p className="mt-2 leading-relaxed text-cream/90">
-              Alegi ziua și ora din orele libere, iar programarea apare instant în
-              calendarul meu Google. Primești confirmare pe loc.
+              Eu marchez în Google Calendar ferestrele „DISPONIBIL”, iar tu vezi aici
+              doar zilele și orele pe care le poți rezerva. Primești confirmare pe loc.
             </p>
           </div>
           <div className="border-4 border-ink bg-mustard p-6">
@@ -385,6 +483,7 @@ function Index() {
       <main className="mx-auto max-w-6xl px-5 sm:px-8">
         {/* GALERIE */}
         <section id="galerie" className="py-14 sm:py-20">
+          <PisicaGalerie />
           <div className="mb-10 flex flex-wrap items-end justify-between gap-4">
             <div>
               <p className="font-mono text-[11px] font-bold uppercase tracking-[0.25em] text-vermilion">
