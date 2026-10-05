@@ -199,11 +199,11 @@ function Index() {
             {lucrari.map((l, i) => (
               <figure
                 key={l.nr}
-                className={`col-span-12 border-4 border-ink bg-paper transition-transform duration-200 hover:-translate-y-1 ${
+                className={`col-span-12 flex flex-col border-4 border-ink bg-paper transition-transform duration-200 hover:-translate-y-1 ${
                   i % 2 === 0 ? "md:col-span-7" : "md:col-span-5"
                 }`}
               >
-                <div className={`${l.bg} border-b-4 border-ink`}>
+                <div className={`${l.bg} flex-1 border-b-4 border-ink`}>
                   <img
                     src={l.img}
                     alt={`Manichiură ${l.titlu}`}
