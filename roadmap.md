@@ -1,7 +1,9 @@
 # Roadmap — Mind & Mani by Ioana
 
 ## Open
-(nimic — în așteptarea feedbackului pe prețuri/contact)
+- [ ] Calendar interactiv alimentat doar de intervalele disponibile din Google Calendar
+- [ ] Instagram obligatoriu și telefon opțional în formularul de programare
+- [ ] Pisică roz pudrat cu kissy face, apariție aleatorie în galerie și mesaj la confirmare
 
 ## Done
 - [x] Direcție aleasă: linocut poster + bento pop-art, contrast puternic, fundal crem
