@@ -1,4 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { useState } from "react";
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { getAvailability, createBooking } from "@/lib/booking.functions";
 import heroImg from "@/assets/hero-popart.jpg";
 import galerie1 from "@/assets/galerie-1.jpg";
 import galerie2 from "@/assets/galerie-2.jpg";
