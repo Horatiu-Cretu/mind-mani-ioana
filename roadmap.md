@@ -1,8 +1,8 @@
 # Roadmap — Mind & Mani by Ioana
 
 ## Open
-- [ ] Alege o direcție vizuală (user respins: soft pastel generic, glass/neon, fundal închis; vrea retro/vintage pop-art, fundal crem, paletă 3–4 culori)
-- [ ] Construiește pagina index în română: hero, galerie manichiuri, prețuri, acreditare
+(nimic — în așteptarea feedbackului pe prețuri/contact)
 
 ## Done
-- [x] 3 seturi de direcții generate (toate respinse sau depășite de noua cerință)
+- [x] Direcție aleasă: linocut poster + bento pop-art, contrast puternic, fundal crem
+- [x] Pagina index în română: hero bento, galerie 4 planșe, tarifar, acreditare, footer
