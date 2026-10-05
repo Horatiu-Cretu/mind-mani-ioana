@@ -54,6 +54,7 @@
   --color-vermilion: oklch(0.6 0.23 30);
   --color-cobalt: oklch(0.45 0.22 265);
   --color-mustard: oklch(0.8 0.17 88);
+  --color-powder-pink: oklch(0.82 0.09 6);
   --font-display: "Anton", "Arial Black", sans-serif;
   --font-body: "Space Grotesk", system-ui, sans-serif;
   --font-mono: "Space Mono", ui-monospace, monospace;
@@ -118,12 +119,35 @@
   }
 }
 
+@keyframes mm-cat-pop {
+  0% {
+    opacity: 0;
+    transform: translateY(28px) rotate(-3deg) scale(0.88);
+  }
+  14%, 82% {
+    opacity: 1;
+    transform: translateY(0) rotate(0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(18px) rotate(2deg) scale(0.94);
+  }
+}
+
 @utility rise {
   animation: mm-rise 0.6s cubic-bezier(0.32, 0.72, 0, 1) both;
 }
 
+@utility cat-pop {
+  animation: mm-cat-pop 6s cubic-bezier(0.32, 0.72, 0, 1) both;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .rise {
+    animation: none;
+  }
+
+  .cat-pop {
     animation: none;
   }
 }

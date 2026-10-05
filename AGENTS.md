@@ -11,3 +11,6 @@
 
 ## Design system
 - All colors live as @theme tokens in src/styles.css (cream/ink/vermilion/cobalt/mustard); components never hardcode colors. Retro print style: thick ink borders + flat offset shadows, no gradients.
+
+## Booking availability
+- Google Calendar events prefixed `DISPONIBIL` define bookable windows; all other overlapping events block those windows, so availability has one source of truth.
