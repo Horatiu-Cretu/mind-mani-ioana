@@ -4,6 +4,7 @@ import { useQuery, useMutation } from "@tanstack/react-query";
 import { getAvailability, createBooking } from "@/lib/booking.functions";
 import { Calendar } from "@/components/ui/calendar";
 import { Button } from "@/components/ui/button";
+import { ro } from "date-fns/locale";
 import heroImg from "@/assets/hero-popart.jpg";
 import galerie1 from "@/assets/galerie-1.jpg";
 import galerie2 from "@/assets/galerie-2.jpg";
@@ -252,6 +253,7 @@ function SectiuneProgramari() {
                   ) : (
                     <Calendar
                       mode="single"
+                      locale={ro}
                       selected={selectedDate}
                       month={month}
                       onMonthChange={(nextMonth) => {
@@ -267,13 +269,16 @@ function SectiuneProgramari() {
                       modifiers={{ available: (day) => availableDates.has(formatDateKey(day)) }}
                       modifiersClassNames={{ available: "bg-mustard/45 font-bold" }}
                       fromMonth={new Date()}
-                      className="mx-auto w-full bg-transparent [--cell-size:2.55rem] sm:[--cell-size:3.25rem]"
+                      className="mx-auto w-full max-w-full overflow-hidden bg-transparent [--cell-size:2rem] sm:[--cell-size:3.25rem]"
                       classNames={{
                         root: "w-full",
                         month: "w-full",
+                        table: "w-full table-fixed border-collapse",
+                        weekdays: "grid grid-cols-7",
                         month_caption: "font-display text-xl uppercase",
                         weekday: "font-mono text-[10px] font-bold uppercase text-ink/55",
-                        day: "border border-ink/20",
+                        week: "grid grid-cols-7",
+                        day: "aspect-square min-w-0 border border-ink/20",
                         today: "outline-2 outline-offset-[-2px] outline-vermilion",
                         disabled: "text-ink/25 opacity-60",
                       }}
