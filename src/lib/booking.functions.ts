@@ -54,6 +54,35 @@ function localParts(date: Date) {
   };
 }
 
+function timezoneOffsetMs(date: Date) {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: TIMEZONE,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hourCycle: "h23",
+  }).formatToParts(date);
+  const read = (type: Intl.DateTimeFormatPartTypes) =>
+    Number(parts.find((part) => part.type === type)?.value ?? 0);
+  const asUtc = Date.UTC(read("year"), read("month") - 1, read("day"), read("hour"), read("minute"), read("second"));
+  return asUtc - date.getTime();
+}
+
+function bucharestDate(date: string, time: string) {
+  const [year, month, day] = date.split("-").map(Number);
+  const [hour, minute] = time.split(":").map(Number);
+  if ([year, month, day, hour, minute].some((value) => value === undefined || Number.isNaN(value))) {
+    return new Date(Number.NaN);
+  }
+  const utcGuess = Date.UTC(year ?? 0, (month ?? 1) - 1, day, hour, minute);
+  let result = new Date(utcGuess - timezoneOffsetMs(new Date(utcGuess)));
+  result = new Date(utcGuess - timezoneOffsetMs(result));
+  return result;
+}
+
 function isAvailability(event: CalendarEvent) {
   return event.status !== "cancelled" && event.summary?.trim().toUpperCase().startsWith("DISPONIBIL");
 }
@@ -82,7 +111,8 @@ async function listEvents(timeMin: Date, timeMax: Date) {
 export const getAvailability = createServerFn({ method: "GET" })
   .inputValidator((data) => z.object({ month: z.string().regex(/^\d{4}-\d{2}$/) }).parse(data))
   .handler(async ({ data }) => {
-    const [year, month] = data.month.split("-").map(Number);
+    const year = Number(data.month.slice(0, 4));
+    const month = Number(data.month.slice(5, 7));
     const rangeStart = new Date(Date.UTC(year, month - 1, 1) - 24 * 60 * 60_000);
     const rangeEnd = new Date(Date.UTC(year, month + 1, 1) + 24 * 60 * 60_000);
     const events = await listEvents(rangeStart, rangeEnd);
@@ -124,7 +154,7 @@ const bookingSchema = z.object({
 export const createBooking = createServerFn({ method: "POST" })
   .inputValidator((data) => bookingSchema.parse(data))
   .handler(async ({ data }) => {
-    const start = new Date(`${data.date}T${data.time}:00+03:00`);
+    const start = bucharestDate(data.date, data.time);
     if (Number.isNaN(start.getTime()) || start.getTime() < Date.now()) {
       throw new Error("Data sau ora programării nu este validă.");
     }
