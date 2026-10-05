@@ -210,7 +210,7 @@ function Index() {
                     width={816}
                     height={816}
                     loading="lazy"
-                    className="aspect-square w-full object-cover"
+                    className="h-full min-h-64 w-full object-cover"
                   />
                 </div>
                 <figcaption className="flex items-center justify-between p-4">
