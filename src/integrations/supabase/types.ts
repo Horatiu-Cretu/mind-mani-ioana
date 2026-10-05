@@ -21,6 +21,7 @@ export type Database = {
           duration_minutes: number
           google_event_id: string | null
           id: string
+          instagram: string | null
           name: string
           notes: string | null
           phone: string
@@ -34,6 +35,7 @@ export type Database = {
           duration_minutes?: number
           google_event_id?: string | null
           id?: string
+          instagram?: string | null
           name: string
           notes?: string | null
           phone: string
@@ -47,6 +49,7 @@ export type Database = {
           duration_minutes?: number
           google_event_id?: string | null
           id?: string
+          instagram?: string | null
           name?: string
           notes?: string | null
           phone?: string
