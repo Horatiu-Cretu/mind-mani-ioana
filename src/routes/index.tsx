@@ -1,4 +1,5 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { SiteHeader } from "@/components/site-header";
 import { useEffect, useMemo, useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { getAvailability, createBooking } from "@/lib/booking.functions";
@@ -6,10 +7,10 @@ import { Calendar } from "@/components/ui/calendar";
 import { Button } from "@/components/ui/button";
 import { ro } from "date-fns/locale";
 import heroImg from "@/assets/hero-popart.jpg";
-import galerie1 from "@/assets/galerie-1.jpg";
-import galerie2 from "@/assets/galerie-2.jpg";
-import galerie3 from "@/assets/galerie-3.jpg";
-import galerie4 from "@/assets/galerie-4.jpg";
+import galerie1 from "@/assets/Galerie Proprie/set_niv4_X.jpeg";
+import galerie2 from "@/assets/Galerie Proprie/set_niv3_L.jpeg";
+import galerie3 from "@/assets/Galerie Proprie/set_niv2_L_alb.jpeg";
+import galerie4 from "@/assets/Galerie Proprie/set_niv4_M_flori.jpeg";
 import pisicaKissy from "@/assets/pisica-kissy.png";
 
 export const Route = createFileRoute("/")({
@@ -64,11 +65,21 @@ const lucrari = [
   },
 ];
 
-const tarife = [
-  { nume: "Manichiură clasică", detalii: "Pregătire, formă, lac clasic", pret: "90 lei", accent: false },
-  { nume: "Gel + culoare", detalii: "Ojă semipermanentă, nuanță la alegere", pret: "140 lei", accent: true },
-  { nume: "Nail art manual", detalii: "Design pictat manual, pe set", pret: "180 lei", accent: false },
-  { nume: "Întreținere gel", detalii: "Refill la 3–4 săptămâni", pret: "110 lei", accent: false },
+const serviciiSuplimentare: { nume: string; detalii?: string; pret: string }[] = [
+  { nume: "Întreținere", pret: "Preț inițial − 10 lei" },
+  { nume: "Baby Boomer", pret: "+10 lei" },
+  { nume: "Demontare", pret: "40 lei" },
+  { nume: "Modele 3D suplimentare", detalii: "(≥ 3 modele 3D)", pret: "+5 lei/design" },
+];
+
+const lungimi = ["Natural", "Scurt", "Mediu", "Lung", "Extrem"];
+// Prețuri în lei pe lungime; null = combinație indisponibilă
+const niveluri: { nivel: string; preturi: (number | null)[] }[] = [
+  { nivel: "N0", preturi: [110, 140, 150, 170, 210] },
+  { nivel: "N1", preturi: [120, 150, 160, 180, 220] },
+  { nivel: "N2", preturi: [130, 150, 170, 190, 230] },
+  { nivel: "N3", preturi: [null, 170, 180, 200, 240] },
+  { nivel: "N4", preturi: [null, 190, 200, 220, 250] },
 ];
 
 const servicii = [
@@ -371,34 +382,7 @@ function SectiuneProgramari() {
 function Index() {
   return (
     <div className="min-h-screen bg-cream font-body text-ink antialiased">
-      {/* NAV */}
-      <header className="sticky top-0 z-40 border-b-4 border-ink bg-cream">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-5 py-4 sm:px-8">
-          <a href="#top" className="font-display text-2xl uppercase tracking-tight">
-            Mind <span className="text-vermilion">&amp;</span> Mani
-          </a>
-          <nav className="hidden items-center gap-7 font-mono text-[11px] font-bold uppercase tracking-[0.2em] md:flex">
-            <a href="#galerie" className="transition-colors hover:text-vermilion">
-              Galerie
-            </a>
-            <a href="#preturi" className="transition-colors hover:text-vermilion">
-              Prețuri
-            </a>
-            <a href="#programari" className="transition-colors hover:text-vermilion">
-              Programări
-            </a>
-            <a href="#acreditare" className="transition-colors hover:text-vermilion">
-              Acreditare
-            </a>
-          </nav>
-          <a
-            href="#programari"
-            className="border-2 border-ink bg-vermilion px-4 py-2 font-mono text-[11px] font-bold uppercase tracking-widest text-cream shadow-[3px_3px_0_0_var(--color-ink)] transition-all hover:-translate-y-0.5 hover:bg-ink active:translate-y-0 active:shadow-none"
-          >
-            Programează-te
-          </a>
-        </div>
-      </header>
+      <SiteHeader />
 
       <main id="top" className="mx-auto max-w-6xl px-5 sm:px-8">
         {/* HERO — bento afiș */}
@@ -408,23 +392,31 @@ function Index() {
               aria-hidden="true"
               className="pointer-events-none absolute -right-6 -top-6 size-40 text-ink opacity-[0.07] halftone"
             />
-            <p className="font-mono text-[11px] font-bold uppercase tracking-[0.25em] text-cobalt">
-              Nail art de autor · Mind &amp; Mani
-            </p>
-            <h1 className="mt-5 font-display text-5xl uppercase leading-[0.92] tracking-tight sm:text-6xl lg:text-7xl">
-              Unghii care <span className="text-vermilion">strigă</span>, nu șoptesc.
+            {/* Logo în bloc pătrat: „Mind &” sus, „Mani” suprapus dedesubt, „by Ioana” în stânga lui */}
+            {/* scale-y alungește blocul; mb compensează înălțimea pe care transformarea nu o ocupă în layout */}
+            <h1 className="mb-[0.35em] inline-grid origin-top-left scale-y-[1.2] grid-cols-[auto_auto] font-display text-7xl uppercase leading-[0.85] tracking-tight sm:text-8xl lg:text-9xl">
+              <span className="col-span-2">
+                Mind <span className="text-vermilion">&amp;</span>
+              </span>
+              <span className="self-start pr-3 pt-1 font-mono text-[11px] font-bold normal-case tracking-[0.25em] sm:text-sm lg:text-base">
+                by Ioana
+              </span>
+              <span className="relative -mt-[0.08em] justify-self-end text-ink/75 [text-shadow:-3px_-3px_0_var(--color-paper)]">
+                Mani
+              </span>
             </h1>
             <p className="mt-6 max-w-[46ch] leading-relaxed text-ink/75">
-              Sunt Ioana. Creez manichiuri unice, pictate manual, cu culori plate și
-              contururi precise — ca un afiș serigrafiat pe care îl porți pe mâini.
+              Hello! Mă numesc Ioana și sunt studentă la Psihologie în Cluj-Napoca. Aici
+              îmbin pasiunea mea pentru manichiură cu fascinația pentru mintea umană. Așa
+              că te aștept la o „ședință de terapie” ;)
             </p>
             <div className="mt-8 flex flex-wrap gap-4">
-              <a
-                href="#galerie"
+              <Link
+                to="/galerie"
                 className="border-2 border-ink bg-ink px-6 py-3 font-mono text-[11px] font-bold uppercase tracking-widest text-cream shadow-[4px_4px_0_0_var(--color-vermilion)] transition-all hover:-translate-y-0.5 hover:bg-vermilion active:translate-y-0 active:shadow-none"
               >
                 Vezi galeria
-              </a>
+              </Link>
               <a
                 href="#acreditare"
                 className="border-2 border-ink bg-cream px-6 py-3 font-mono text-[11px] font-bold uppercase tracking-widest shadow-[4px_4px_0_0_var(--color-ink)] transition-all hover:-translate-y-0.5 hover:bg-mustard active:translate-y-0 active:shadow-none"
@@ -459,7 +451,7 @@ function Index() {
               0 degradeuri, 0 compromis
             </p>
           </div>
-          <div className="col-span-6 grid place-items-center border-4 border-ink bg-mustard p-5 text-center md:col-span-3">
+          <div className="col-span-6 grid place-items-center border-4 border-ink bg-vermilion p-5 text-center text-cream md:col-span-3">
             <div>
               <p className="font-display text-4xl leading-none sm:text-5xl">1:1</p>
               <p className="mt-1 font-mono text-[10px] font-bold uppercase tracking-[0.2em]">
@@ -467,8 +459,8 @@ function Index() {
               </p>
             </div>
           </div>
-          <div className="col-span-12 border-4 border-ink bg-vermilion p-5 text-cream md:col-span-5">
-            <p className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-cream/70">
+          <div className="col-span-12 border-4 border-ink bg-mustard p-5 md:col-span-5">
+            <p className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-ink/70">
               Acreditată în domeniu
             </p>
             <p className="mt-2 font-display text-2xl uppercase leading-tight sm:text-3xl">
@@ -486,20 +478,20 @@ function Index() {
       </div>
 
       <main className="mx-auto max-w-6xl px-5 sm:px-8">
-        {/* GALERIE */}
-        <section id="galerie" className="py-14 sm:py-20">
+        {/* INSPO */}
+        <section id="inspo" className="py-14 sm:py-20">
           <PisicaGalerie />
           <div className="mb-10 flex flex-wrap items-end justify-between gap-4">
             <div>
               <p className="font-mono text-[11px] font-bold uppercase tracking-[0.25em] text-vermilion">
-                01 — Galerie
+                01 — Inspo
               </p>
               <h2 className="mt-2 font-display text-4xl uppercase tracking-tight sm:text-5xl">
-                Manichiuri create de mine
+                Idei pentru setul tău
               </h2>
             </div>
             <p className="max-w-[32ch] font-mono text-xs leading-relaxed text-ink/60">
-              Fiecare planșă e un design realizat în studio, de la schiță la finisaj.
+              Alege un model care îți place sau pornește de la el pentru un design nou.
             </p>
           </div>
 
@@ -532,6 +524,15 @@ function Index() {
               </figure>
             ))}
           </div>
+
+          <div className="mt-8 flex justify-center">
+            <Link
+              to="/galerie"
+              className="border-2 border-ink bg-ink px-6 py-3 font-mono text-[11px] font-bold uppercase tracking-widest text-cream shadow-[4px_4px_0_0_var(--color-vermilion)] transition-all hover:-translate-y-0.5 hover:bg-vermilion active:translate-y-0 active:shadow-none"
+            >
+              Vezi manichiurile făcute de mine →
+            </Link>
+          </div>
         </section>
 
         {/* PREȚURI */}
@@ -551,22 +552,77 @@ function Index() {
             </p>
           </div>
 
+          <div className="mb-4 overflow-x-auto border-4 border-ink bg-paper">
+            <table className="w-full min-w-[520px] border-collapse text-center">
+              <thead>
+                <tr className="bg-ink text-cream">
+                  <th className="border-2 border-ink px-3 py-[14px]" />
+                  {lungimi.map((l) => (
+                    <th
+                      key={l}
+                      scope="col"
+                      className="border-2 border-ink px-3 py-[14px] font-display text-xl uppercase leading-none tracking-[0.12em] sm:text-2xl"
+                    >
+                      {l}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {niveluri.map(({ nivel, preturi }) => (
+                  <tr key={nivel}>
+                    <th
+                      scope="row"
+                      className="border-2 border-ink bg-mustard px-3 py-0 font-display text-2xl leading-none tracking-[0.12em] sm:text-3xl"
+                    >
+                      {nivel}
+                    </th>
+                    {preturi.map((pret, i) =>
+                      pret === null ? (
+                        <td
+                          key={lungimi[i]}
+                          aria-label="Indisponibil"
+                          className="border-2 border-ink bg-ink/15 px-3 py-4 font-mono text-ink/40"
+                        >
+                          —
+                        </td>
+                      ) : (
+                        <td
+                          key={lungimi[i]}
+                          className="border-2 border-ink px-3 py-4 font-display text-lg text-vermilion sm:text-xl"
+                        >
+                          {pret} lei
+                        </td>
+                      ),
+                    )}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p className="mb-10 font-mono text-xs text-ink/60">
+            N = nivel de complexitate al modelului (N0 – cel mai simplu, N4 – cel mai complex).
+          </p>
+
+          <h3 className="mb-4 font-display text-2xl uppercase tracking-tight sm:text-3xl">
+            Servicii suplimentare
+          </h3>
           <div className="grid grid-cols-12 gap-4">
-            <div className="col-span-12 overflow-hidden border-4 border-ink bg-paper md:col-span-7">
-              {tarife.map((t, i) => (
+            <div className="col-span-12 overflow-hidden border-4 border-ink bg-paper self-center md:col-span-7">
+              {serviciiSuplimentare.map((t, i) => (
                 <div
                   key={t.nume}
                   className={`flex items-baseline justify-between gap-4 px-5 py-4 ${
-                    i < tarife.length - 1 ? "border-b-2 border-ink" : ""
-                  } ${t.accent ? "bg-mustard/40" : ""}`}
+                    i < serviciiSuplimentare.length - 1 ? "border-b-2 border-ink" : ""
+                  }`}
                 >
                   <div>
                     <p className="font-display text-lg uppercase tracking-tight sm:text-xl">
                       {t.nume}
                     </p>
-                    <p className="text-sm text-ink/65">{t.detalii}</p>
+                    {t.detalii && <p className="text-sm text-ink/65">{t.detalii}</p>}
                   </div>
-                  <p className="shrink-0 font-display text-2xl text-vermilion sm:text-3xl">
+                  <p className="shrink-0 text-right font-display text-2xl text-vermilion sm:text-3xl">
                     {t.pret}
                   </p>
                 </div>
@@ -575,11 +631,13 @@ function Index() {
             <div className="col-span-12 flex flex-col justify-between gap-4 md:col-span-5">
               <div className="border-4 border-ink bg-cobalt p-6 text-cream">
                 <p className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-cream/70">
-                  Pachet complet
+                  Welcome Gift
                 </p>
-                <p className="mt-2 font-display text-5xl">270 lei</p>
+                <p className="mt-2 font-display text-5xl uppercase">50% Off</p>
+                <p className="mt-1 font-display text-xl uppercase">la prima programare</p>
                 <p className="mt-3 text-sm text-cream/80">
-                  Gel + nail art manual, totul inclus. Cea mai dorită alegere.
+                  Ofertă valabilă pentru seturi L sau mai mici și cu un nivel de complexitate
+                  până la N2.
                 </p>
               </div>
               <div className="border-4 border-ink bg-cream p-6">
@@ -587,8 +645,7 @@ function Index() {
                   La fiecare ședință
                 </p>
                 <p className="mt-2 leading-relaxed">
-                  Instrumentar sterilizat, produse profesionale și consult de culoare
-                  inclus în preț.
+                  Instrumentar sterilizat, produse profesionale și o cafea bună.
                 </p>
               </div>
             </div>
