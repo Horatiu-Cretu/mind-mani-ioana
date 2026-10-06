@@ -1,17 +1,18 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { SiteHeader } from "@/components/site-header";
-import { useEffect, useMemo, useState } from "react";
-import { useQuery, useMutation } from "@tanstack/react-query";
-import { getAvailability, createBooking } from "@/lib/booking.functions";
-import { Calendar } from "@/components/ui/calendar";
+import { PisicaMesaj, PisicaPopup } from "@/components/pisica";
+import { OfertaPopup } from "@/components/oferta-popup";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { ro } from "date-fns/locale";
 import heroImg from "@/assets/hero-popart.jpg";
 import galerie1 from "@/assets/Galerie Proprie/set_niv4_X.jpeg";
 import galerie2 from "@/assets/Galerie Proprie/set_niv3_L.jpeg";
 import galerie3 from "@/assets/Galerie Proprie/set_niv2_L_alb.jpeg";
 import galerie4 from "@/assets/Galerie Proprie/set_niv4_M_flori.jpeg";
-import pisicaKissy from "@/assets/pisica-kissy.png";
+import original1 from "@/assets/Galerie Proprie/my_roman_empire_nails.jpeg";
+import original2 from "@/assets/Galerie Proprie/linezz_nails.jpeg";
+import original3 from "@/assets/Galerie Proprie/flower_lines_nails.jpeg";
+import original4 from "@/assets/Galerie Proprie/flowers_nails.jpeg";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -38,29 +39,29 @@ const lucrari = [
   {
     img: galerie1,
     nr: "01",
-    titlu: "Pop geometric",
-    tehnica: "vermilion & cobalt",
+    titlu: "My roman empire",
+    original: original1,
     bg: "bg-vermilion/15",
   },
   {
     img: galerie2,
     nr: "02",
-    titlu: "Dungi muștar",
-    tehnica: "linogravură",
+    titlu: "Orange crush",
+    original: original2,
     bg: "bg-mustard/25",
   },
   {
     img: galerie3,
     nr: "03",
-    titlu: "Puncte cobalt",
-    tehnica: "halftone",
+    titlu: "Frosty",
+    original: original3,
     bg: "bg-cobalt/15",
   },
   {
     img: galerie4,
     nr: "04",
-    titlu: "Flori de afiș",
-    tehnica: "serigrafie",
+    titlu: "Polka & petals",
+    original: original4,
     bg: "bg-vermilion/15",
   },
 ];
@@ -73,113 +74,108 @@ const serviciiSuplimentare: { nume: string; detalii?: string; pret: string }[] =
 ];
 
 const lungimi = ["Natural", "Scurt", "Mediu", "Lung", "Extrem"];
+// Pe mobil lungimile din mijloc apar doar cu inițiala, ca tabelul să încapă pe ecran
+const lungimiMobil = ["Natural", "S", "M", "L", "Extrem"];
 // Prețuri în lei pe lungime; null = combinație indisponibilă
-const niveluri: { nivel: string; preturi: (number | null)[] }[] = [
-  { nivel: "N0", preturi: [110, 140, 150, 170, 210] },
-  { nivel: "N1", preturi: [120, 150, 160, 180, 220] },
-  { nivel: "N2", preturi: [130, 150, 170, 190, 230] },
-  { nivel: "N3", preturi: [null, 170, 180, 200, 240] },
-  { nivel: "N4", preturi: [null, 190, 200, 220, 250] },
+const niveluri: { nivel: string; nume: string; descriere: string; preturi: (number | null)[] }[] = [
+  { nivel: "N0", nume: "Back to the basics", descriere: "model simplu, fără bătăi de cap", preturi: [110, 140, 150, 170, 210] },
+  { nivel: "N1", nume: "Basics with a twist", descriere: "culoare simplă, pigment sau french ;*", preturi: [120, 150, 160, 180, 220] },
+  { nivel: "N2", nume: "Line me up", descriere: "adaugă un model simplu pe oricâte unghii dorești", preturi: [130, 150, 170, 190, 230] },
+  { nivel: "N3", nume: "Spice me up", descriere: "un model complex/3D pe 2 unghiuțe", preturi: [null, 170, 180, 200, 240] },
+  { nivel: "N4", nume: "Wild'n out", descriere: "go crazy! Strasuri, culori, modele 3D (incluse până la 4) și nu numai", preturi: [null, 190, 200, 220, 250] },
 ];
 
-const servicii = [
-  "Manichiură clasică — 90 lei",
-  "Gel + culoare — 140 lei",
-  "Nail art manual — 180 lei",
-  "Întreținere gel — 110 lei",
-  "Pachet complet — 270 lei",
-];
+function Lucrare({ lucrare: l, lata }: { lucrare: (typeof lucrari)[number]; lata: boolean }) {
+  const [original, setOriginal] = useState(false);
 
-function formatDateKey(value: Date) {
-  const year = value.getFullYear();
-  const month = String(value.getMonth() + 1).padStart(2, "0");
-  const day = String(value.getDate()).padStart(2, "0");
-  return `${year}-${month}-${day}`;
-}
-
-function formatMonthKey(value: Date) {
-  return formatDateKey(value).slice(0, 7);
-}
-
-function PisicaMesaj({ mesaj, className = "" }: { mesaj: string; className?: string }) {
   return (
-    <div className={`relative flex items-end ${className}`} aria-live="polite">
-      <div className="relative z-10 mb-24 max-w-44 border-4 border-ink bg-paper px-4 py-3 font-mono text-xs font-bold leading-relaxed shadow-[4px_4px_0_0_var(--color-ink)] before:absolute before:-bottom-4 before:right-5 before:size-7 before:rotate-45 before:border-b-4 before:border-r-4 before:border-ink before:bg-paper">
-        {mesaj}
+    <figure
+      className={`col-span-6 flex flex-col border-4 border-ink bg-paper transition-transform duration-200 hover:-translate-y-1 ${
+        lata ? "md:col-span-7" : "md:col-span-5"
+      }`}
+    >
+      <div className={`${l.bg} relative overflow-hidden border-b-4 border-ink md:flex-1`}>
+        <img
+          src={l.img}
+          alt={`Manichiură ${l.titlu}`}
+          width={816}
+          height={816}
+          loading="lazy"
+          className="aspect-square w-full object-cover md:aspect-auto md:h-full md:min-h-64"
+        />
+        {/* Tranziție pop art din colțul stânga jos: contur ink, val de buline, apoi originalul */}
+        {["bg-ink", "halftone bg-mustard text-vermilion", ""].map((strat, i) => {
+          // La „Back” straturile se retrag în ordine inversă, originalul primul
+          const intarziere = (original ? i : 2 - i) * 90;
+          const stil = {
+            clipPath: `circle(${original ? "150%" : "0%"} at 0% 100%)`,
+            transitionDelay: `${intarziere}ms`,
+          };
+          return i < 2 ? (
+            <div key={strat} aria-hidden="true" className={`pop-reveal absolute inset-0 ${strat}`} style={stil} />
+          ) : (
+            <img
+              key="original"
+              src={l.original}
+              alt={original ? `Manichiură ${l.titlu} — originalul` : ""}
+              aria-hidden={!original}
+              loading="lazy"
+              className="pop-reveal absolute inset-0 h-full w-full object-cover"
+              style={stil}
+            />
+          );
+        })}
       </div>
-      <img
-        src={pisicaKissy}
-        alt="Pisică roz cu o expresie de pupic"
-        loading="lazy"
-        width={1024}
-        height={1024}
-        className="-ml-5 w-36 shrink-0 drop-shadow-[4px_4px_0_var(--color-ink)] sm:w-44"
-      />
-    </div>
+      <figcaption className="flex flex-1 flex-col items-start justify-between gap-2 p-3 md:flex-none md:flex-row md:items-center md:gap-4 md:p-4">
+        <span className="font-display text-base uppercase leading-tight tracking-tight md:text-2xl">
+          {l.titlu}
+        </span>
+        <button
+          type="button"
+          onClick={() => setOriginal((v) => !v)}
+          aria-pressed={original}
+          className="shrink-0 border-2 border-ink bg-dusty-rose px-3 py-2 font-mono text-[10px] font-bold uppercase tracking-wider text-cream md:px-6 md:py-3 md:text-[11px] md:tracking-widest shadow-[4px_4px_0_0_var(--color-vermilion)] transition-all hover:-translate-y-0.5 hover:bg-vermilion active:translate-y-0 active:shadow-none"
+        >
+          {original ? "Back" : "Vezi originalul"}
+        </button>
+      </figcaption>
+    </figure>
   );
 }
 
-function PisicaGalerie() {
-  const [visible, setVisible] = useState(false);
-
-  useEffect(() => {
-    let hideTimer: ReturnType<typeof setTimeout> | undefined;
-    let showTimer: ReturnType<typeof setTimeout> | undefined;
-    const schedule = () => {
-      const delay = 10_000 + Math.floor(Math.random() * 20_001);
-      showTimer = setTimeout(() => {
-        setVisible(true);
-        hideTimer = setTimeout(() => {
-          setVisible(false);
-          schedule();
-        }, 6_000);
-      }, delay);
-    };
-    schedule();
-    return () => {
-      if (showTimer) clearTimeout(showTimer);
-      if (hideTimer) clearTimeout(hideTimer);
-    };
-  }, []);
-
-  if (!visible) return null;
-  return (
-    <div className="pointer-events-none fixed bottom-3 right-3 z-50 cat-pop sm:bottom-6 sm:right-6">
-      <PisicaMesaj mesaj="Miau, ce alegi?" />
-    </div>
-  );
-}
+const MAX_POZE = 3;
 
 function SectiuneProgramari() {
-  const [selectedDate, setSelectedDate] = useState<Date>();
-  const [month, setMonth] = useState(() => new Date());
-  const [time, setTime] = useState("");
   const [name, setName] = useState("");
   const [instagram, setInstagram] = useState("");
   const [phone, setPhone] = useState("");
-  const [service, setService] = useState(servicii[0]);
+  const [poze, setPoze] = useState<{ file: File; url: string }[]>([]);
   const [notes, setNotes] = useState("");
   const [done, setDone] = useState(false);
 
-  const date = selectedDate ? formatDateKey(selectedDate) : "";
-  const monthKey = formatMonthKey(month);
+  // Previzualizările sunt URL-uri temporare; le eliberăm la ștergere și la demontare
+  const pozeRef = useRef(poze);
+  pozeRef.current = poze;
+  useEffect(() => () => pozeRef.current.forEach((p) => URL.revokeObjectURL(p.url)), []);
 
-  const availability = useQuery({
-    queryKey: ["availability", monthKey],
-    queryFn: () => getAvailability({ data: { month: monthKey } }),
-  });
+  const adaugaPoze = (files: FileList | null) => {
+    if (!files) return;
+    const noi = Array.from(files)
+      .filter((f) => f.type.startsWith("image/"))
+      .slice(0, MAX_POZE - poze.length)
+      .map((file) => ({ file, url: URL.createObjectURL(file) }));
+    setPoze([...poze, ...noi]);
+  };
 
-  const availableDates = useMemo(
-    () => new Set(Object.keys(availability.data?.slotsByDate ?? {})),
-    [availability.data],
-  );
-  const selectedSlots = date ? availability.data?.slotsByDate[date] ?? [] : [];
+  const stergePoza = (index: number) => {
+    const poza = poze[index];
+    if (poza) URL.revokeObjectURL(poza.url);
+    setPoze(poze.filter((_, i) => i !== index));
+  };
 
-  const booking = useMutation({
-    mutationFn: () =>
-      createBooking({ data: { name, instagram, phone: phone || undefined, service, date, time, notes: notes || undefined } }),
-    onSuccess: () => setDone(true),
-  });
+  // Cel puțin o poză sau o notă, ca să am de la ce porni
+  const areInspiratie = poze.length > 0 || notes.trim() !== "";
+  const poateTrimite = name.trim() !== "" && instagram.trim() !== "" && areInspiratie;
 
   const inputCls =
     "w-full border-2 border-ink bg-cream px-4 py-3 font-body text-sm outline-none transition-colors focus:bg-mustard/20";
@@ -193,11 +189,11 @@ function SectiuneProgramari() {
             03 — Programări
           </p>
           <h2 className="mt-2 font-display text-4xl uppercase tracking-tight sm:text-5xl">
-            Rezervă-ți locul
+            Haide să discutăm despre ce îți dorești
           </h2>
         </div>
         <p className="max-w-[32ch] font-mono text-xs leading-relaxed text-ink/60">
-          Alegi ziua și ora, iar programarea intră direct în calendarul meu.
+          Îmi lași datele și inspirația, iar eu îți scriu ca să stabilim detaliile.
         </p>
       </div>
 
@@ -205,25 +201,26 @@ function SectiuneProgramari() {
         <div className="col-span-12 border-4 border-ink bg-paper p-6 sm:p-8 md:col-span-7">
           {done ? (
             <div className="flex h-full flex-col items-start justify-center gap-5">
-              <PisicaMesaj mesaj="Ne vedem la programare" className="self-center" />
+              <PisicaMesaj mesaj="Ne auzim curând!" className="self-center" />
               <p className="font-display text-3xl uppercase leading-tight sm:text-4xl">
-                Programare <span className="text-vermilion">confirmată!</span>
+                Cerere <span className="text-vermilion">trimisă!</span>
               </p>
               <p className="leading-relaxed text-ink/75">
-                Te aștept pe <strong>{date}</strong> la ora <strong>{time}</strong> pentru{" "}
-                <strong>{service}</strong>. Programarea a intrat deja în calendarul meu.
+                Mulțumesc, <strong>{name}</strong>! Îți scriu în curând pe Instagram
+                {phone ? " sau pe WhatsApp" : ""} ca să stabilim ziua, ora și detaliile.
               </p>
               <Button
                 type="button"
                 onClick={() => {
                   setDone(false);
-                  setTime("");
-                  setSelectedDate(undefined);
+                  poze.forEach((p) => URL.revokeObjectURL(p.url));
+                  setPoze([]);
+                  setNotes("");
                 }}
                 variant="outline"
                 className="rounded-none border-2 border-ink bg-cream px-5 py-2 font-mono text-[11px] font-bold uppercase tracking-widest shadow-[3px_3px_0_0_var(--color-ink)] transition-all hover:-translate-y-0.5 hover:bg-mustard active:translate-y-0 active:shadow-none"
               >
-                Fă altă programare
+                Trimite altă cerere
               </Button>
             </div>
           ) : (
@@ -231,121 +228,79 @@ function SectiuneProgramari() {
               className="grid grid-cols-1 gap-5 sm:grid-cols-2"
               onSubmit={(e) => {
                 e.preventDefault();
-                if (date && time && name && instagram) booking.mutate();
+                // TODO: trimiterea efectivă (nume, instagram, telefon, poze, note) nu e încă legată de backend
+                if (poateTrimite) setDone(true);
               }}
             >
               <div>
-                <label className={labelCls} htmlFor="bk-name">Nume</label>
+                <label className={labelCls} htmlFor="bk-name">Nume / cum vrei să îți spun</label>
                 <input id="bk-name" required value={name} onChange={(e) => setName(e.target.value)} className={inputCls} placeholder="Numele tău" />
               </div>
               <div>
-                <label className={labelCls} htmlFor="bk-instagram">Instagram</label>
+                <label className={labelCls} htmlFor="bk-instagram">Instagram-ul tău</label>
                 <input id="bk-instagram" required value={instagram} onChange={(e) => setInstagram(e.target.value)} className={inputCls} placeholder="@contul_tău" autoComplete="off" />
               </div>
-              <div>
-                <label className={labelCls} htmlFor="bk-phone">Telefon (opțional)</label>
+              <div className="sm:col-span-2">
+                <label className={labelCls} htmlFor="bk-phone">
+                  Telefon (opțional, dacă preferi comunicarea pe WhatsApp)
+                </label>
                 <input id="bk-phone" type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} className={inputCls} placeholder="07xx xxx xxx" />
               </div>
-              <div>
-                <label className={labelCls} htmlFor="bk-service">Serviciu</label>
-                <select id="bk-service" value={service} onChange={(e) => setService(e.target.value)} className={inputCls}>
-                  {servicii.map((s) => (
-                    <option key={s} value={s}>{s}</option>
-                  ))}
-                </select>
-              </div>
               <div className="sm:col-span-2">
-                <span className={labelCls}>Alege ziua din calendar</span>
-                <div className="border-2 border-ink bg-cream p-2 sm:p-4">
-                  {availability.isPending ? (
-                    <p className="p-8 text-center font-mono text-xs text-ink/55">Încarc disponibilitățile…</p>
-                  ) : availability.isError ? (
-                    <p className="border-2 border-vermilion bg-vermilion/10 p-4 text-sm text-vermilion">Nu am putut încărca luna. Încearcă din nou.</p>
-                  ) : (
-                    <Calendar
-                      mode="single"
-                      locale={ro}
-                      selected={selectedDate}
-                      month={month}
-                      onMonthChange={(nextMonth) => {
-                        setMonth(nextMonth);
-                        setSelectedDate(undefined);
-                        setTime("");
-                      }}
-                      onSelect={(nextDate) => {
-                        setSelectedDate(nextDate);
-                        setTime("");
-                      }}
-                      disabled={(day) => !availableDates.has(formatDateKey(day))}
-                      modifiers={{ available: (day) => availableDates.has(formatDateKey(day)) }}
-                      modifiersClassNames={{ available: "bg-mustard/45 font-bold" }}
-                      fromMonth={new Date()}
-                      className="mx-auto w-full max-w-full overflow-hidden bg-transparent [--cell-size:2rem] sm:[--cell-size:3.25rem]"
-                      classNames={{
-                        root: "w-full",
-                        month: "w-full",
-                        table: "w-full table-fixed border-collapse",
-                        weekdays: "grid grid-cols-7",
-                        month_caption: "font-display text-xl uppercase",
-                        weekday: "font-mono text-[10px] font-bold uppercase text-ink/55",
-                        week: "grid grid-cols-7",
-                        day: "aspect-square min-w-0 border border-ink/20",
-                        today: "outline-2 outline-offset-[-2px] outline-vermilion",
-                        disabled: "text-ink/25 opacity-60",
-                      }}
-                    />
+                <span className={labelCls}>
+                  Inspirația pt manichiura ta (max. {MAX_POZE} poze)
+                </span>
+                <div className="grid grid-cols-3 gap-3">
+                  {poze.map((p, i) => (
+                    <div key={p.url} className="relative aspect-square border-2 border-ink bg-cream">
+                      <img src={p.url} alt={`Inspirație ${i + 1}`} className="h-full w-full object-cover" />
+                      <button
+                        type="button"
+                        onClick={() => stergePoza(i)}
+                        aria-label={`Șterge poza ${i + 1}`}
+                        className="absolute right-1 top-1 grid size-7 place-items-center border-2 border-ink bg-cream font-mono text-xs font-bold transition-colors hover:bg-vermilion hover:text-cream"
+                      >
+                        ✕
+                      </button>
+                    </div>
+                  ))}
+                  {poze.length < MAX_POZE && (
+                    <label
+                      htmlFor="bk-poze"
+                      className="grid aspect-square cursor-pointer place-items-center border-2 border-dashed border-ink/50 bg-cream p-2 text-center font-mono text-[10px] font-bold uppercase tracking-[0.15em] text-ink/55 transition-colors hover:bg-mustard/30"
+                    >
+                      + Adaugă poză
+                    </label>
                   )}
                 </div>
-                <div className="mt-3 flex items-center gap-2 font-mono text-[10px] font-bold uppercase tracking-wider text-ink/55">
-                  <span className="size-3 border border-ink bg-mustard/45" /> zile cu locuri disponibile
-                </div>
+                <input
+                  id="bk-poze"
+                  type="file"
+                  accept="image/*"
+                  multiple
+                  className="sr-only"
+                  onChange={(e) => {
+                    adaugaPoze(e.target.files);
+                    e.target.value = "";
+                  }}
+                />
               </div>
               <div className="sm:col-span-2">
-                <span className={labelCls}>Ora disponibilă</span>
-                {!selectedDate ? (
-                  <p className="border-2 border-dashed border-ink/40 px-4 py-3 text-sm text-ink/50">
-                    Alege o zi evidențiată în calendar
+                <label className={labelCls} htmlFor="bk-notes">Note</label>
+                <textarea id="bk-notes" value={notes} onChange={(e) => setNotes(e.target.value)} rows={3} className={inputCls} placeholder="Preferințe de culoare, lungime, ce îți dorești…" />
+              </div>
+              <div className="sm:col-span-2">
+                {!areInspiratie && (
+                  <p className="mb-3 font-mono text-[11px] text-ink/60">
+                    Adaugă cel puțin o poză sau o notă ca să poți trimite cererea.
                   </p>
-                ) : selectedSlots.length === 0 ? (
-                  <p className="border-2 border-dashed border-ink/40 px-4 py-3 text-sm text-ink/50">
-                    Nicio oră liberă în această zi
-                  </p>
-                ) : (
-                  <div className="flex flex-wrap gap-2">
-                    {selectedSlots.map((t) => (
-                      <Button
-                        key={t}
-                        type="button"
-                        onClick={() => setTime(t)}
-                        variant="outline"
-                        className={`rounded-none border-2 border-ink px-3 py-1.5 font-mono text-xs font-bold transition-all ${
-                          time === t
-                            ? "bg-ink text-cream shadow-[2px_2px_0_0_var(--color-vermilion)]"
-                            : "bg-cream hover:bg-mustard/40"
-                        }`}
-                      >
-                        {t}
-                      </Button>
-                    ))}
-                  </div>
                 )}
-              </div>
-              <div className="sm:col-span-2">
-                <label className={labelCls} htmlFor="bk-notes">Note (opțional)</label>
-                <textarea id="bk-notes" value={notes} onChange={(e) => setNotes(e.target.value)} rows={2} className={inputCls} placeholder="Inspirație, preferințe de culoare…" />
-              </div>
-              {booking.isError && (
-                <p className="border-2 border-vermilion bg-vermilion/10 px-4 py-3 text-sm text-vermilion sm:col-span-2">
-                  {booking.error.message}
-                </p>
-              )}
-              <div className="sm:col-span-2">
                 <Button
                   type="submit"
-                  disabled={!date || !time || !name || !instagram || booking.isPending}
+                  disabled={!poateTrimite}
                   className="h-auto w-full rounded-none border-2 border-ink bg-vermilion px-6 py-4 font-mono text-xs font-bold uppercase tracking-widest text-cream shadow-[4px_4px_0_0_var(--color-ink)] transition-all hover:-translate-y-0.5 hover:bg-ink active:translate-y-0 active:shadow-none disabled:cursor-not-allowed disabled:opacity-50 disabled:shadow-none"
                 >
-                  {booking.isPending ? "Se trimite…" : "Confirmă programarea"}
+                  Trimite cererea
                 </Button>
               </div>
             </form>
@@ -358,8 +313,9 @@ function SectiuneProgramari() {
               Cum funcționează
             </p>
             <p className="mt-2 leading-relaxed text-cream/90">
-              Eu marchez în Google Calendar ferestrele „DISPONIBIL”, iar tu vezi aici
-              doar zilele și orele pe care le poți rezerva. Primești confirmare pe loc.
+              Completezi formularul, iar eu îți scriu pe Instagram (sau pe WhatsApp, dacă
+              mi-ai lăsat numărul) ca să stabilim împreună ziua, ora, designul și tariful
+              potrivit pentru ce îți dorești.
             </p>
           </div>
           <div className="border-4 border-ink bg-mustard p-6">
@@ -370,10 +326,78 @@ function SectiuneProgramari() {
               Plata se efectuează la finalul programării
             </p>
             <p className="mt-3 text-sm text-ink/75">
-              Nu plătești nimic în avans — achiți cash sau cu cardul după ședință.
+              Nu plătești nimic în avans — achiți cash sau prin transfer bancar după ședință.
             </p>
           </div>
         </div>
+      </div>
+    </section>
+  );
+}
+
+function SectiuneIntrebari() {
+  const [mesaj, setMesaj] = useState("");
+  const [trimis, setTrimis] = useState(false);
+
+  return (
+    <section id="intrebari" className="pb-14 sm:pb-20">
+      <div className="mb-10">
+        <p className="font-mono text-[11px] font-bold uppercase tracking-[0.25em] text-cobalt">
+          05 — Anonim
+        </p>
+        <h2 className="mt-2 font-display text-4xl uppercase leading-none tracking-tight sm:text-5xl">
+          Întrebări și sugestii
+        </h2>
+      </div>
+
+      <div className="border-4 border-ink bg-paper p-6 sm:p-8">
+        {trimis ? (
+          <div className="flex flex-col items-start gap-4">
+            <p className="font-display text-3xl uppercase leading-tight sm:text-4xl">
+              Mulțumesc, <span className="text-vermilion">am primit!</span>
+            </p>
+            <Button
+              type="button"
+              onClick={() => {
+                setMesaj("");
+                setTrimis(false);
+              }}
+              variant="outline"
+              className="rounded-none border-2 border-ink bg-cream px-5 py-2 font-mono text-[11px] font-bold uppercase tracking-widest shadow-[3px_3px_0_0_var(--color-ink)] transition-all hover:-translate-y-0.5 hover:bg-mustard active:translate-y-0 active:shadow-none"
+            >
+              Mai scrie ceva
+            </Button>
+          </div>
+        ) : (
+          <form
+            className="flex flex-col gap-4"
+            onSubmit={(e) => {
+              e.preventDefault();
+              // TODO: unde ajung mesajele anonime se stabilește mai târziu
+              if (mesaj.trim()) setTrimis(true);
+            }}
+          >
+            <label htmlFor="intrebare" className="sr-only">
+              Întrebarea sau sugestia ta
+            </label>
+            <textarea
+              id="intrebare"
+              value={mesaj}
+              onChange={(e) => setMesaj(e.target.value)}
+              rows={5}
+              maxLength={1000}
+              placeholder="Spune-mi anonim ce nelămuriri, sugestii sau curiozități ai..."
+              className="w-full border-2 border-ink bg-cream px-4 py-3 font-body text-sm outline-none transition-colors focus:bg-mustard/20"
+            />
+            <Button
+              type="submit"
+              disabled={!mesaj.trim()}
+              className="h-auto self-end rounded-none border-2 border-ink bg-cobalt px-6 py-4 font-mono text-xs font-bold uppercase tracking-widest text-cream shadow-[4px_4px_0_0_var(--color-ink)] transition-all hover:-translate-y-0.5 hover:bg-ink active:translate-y-0 active:shadow-none disabled:cursor-not-allowed disabled:opacity-50 disabled:shadow-none"
+            >
+              Trimite anonim
+            </Button>
+          </form>
+        )}
       </div>
     </section>
   );
@@ -421,7 +445,7 @@ function Index() {
                 href="#acreditare"
                 className="border-2 border-ink bg-cream px-6 py-3 font-mono text-[11px] font-bold uppercase tracking-widest shadow-[4px_4px_0_0_var(--color-ink)] transition-all hover:-translate-y-0.5 hover:bg-mustard active:translate-y-0 active:shadow-none"
               >
-                De ce să au încredere
+                De ce să ai încredere
               </a>
             </div>
           </div>
@@ -444,11 +468,9 @@ function Index() {
           </div>
 
           <div className="col-span-6 border-4 border-ink bg-cobalt p-5 text-cream md:col-span-4">
-            <p className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-cream/70">
-              Culori plate
-            </p>
-            <p className="mt-2 font-display text-3xl uppercase leading-none sm:text-4xl">
-              0 degradeuri, 0 compromis
+            {/* mt păstrează poziția textului de dinainte de ștergerea etichetei „Culori plate” */}
+            <p className="mt-[23px] font-display text-2xl uppercase leading-none sm:text-3xl">
+              Romanticising life starts with your nails
             </p>
           </div>
           <div className="col-span-6 grid place-items-center border-4 border-ink bg-vermilion p-5 text-center text-cream md:col-span-3">
@@ -464,7 +486,7 @@ function Index() {
               Acreditată în domeniu
             </p>
             <p className="mt-2 font-display text-2xl uppercase leading-tight sm:text-3xl">
-              Cursuri + practică, dovadă mai jos
+              Curs + practică, dovadă mai jos
             </p>
           </div>
         </section>
@@ -473,14 +495,15 @@ function Index() {
       {/* BANDA */}
       <div className="border-y-4 border-ink bg-ink py-3">
         <p className="mx-auto max-w-6xl px-5 text-center font-display text-lg uppercase tracking-wide text-cream sm:px-8 sm:text-2xl">
-          Fără degrade · Doar culoare plată · <span className="text-mustard">Făcut manual</span>
+          Pops of color · Hand made · <span className="text-mustard">With love</span>
         </p>
       </div>
 
       <main className="mx-auto max-w-6xl px-5 sm:px-8">
         {/* INSPO */}
         <section id="inspo" className="py-14 sm:py-20">
-          <PisicaGalerie />
+          <PisicaPopup />
+          <OfertaPopup sectiuneId="inspo" />
           <div className="mb-10 flex flex-wrap items-end justify-between gap-4">
             <div>
               <p className="font-mono text-[11px] font-bold uppercase tracking-[0.25em] text-vermilion">
@@ -495,33 +518,9 @@ function Index() {
             </p>
           </div>
 
-          <div className="grid grid-cols-12 gap-4">
+          <div className="grid grid-cols-12 gap-3 md:gap-4">
             {lucrari.map((l, i) => (
-              <figure
-                key={l.nr}
-                className={`col-span-12 flex flex-col border-4 border-ink bg-paper transition-transform duration-200 hover:-translate-y-1 ${
-                  i % 2 === 0 ? "md:col-span-7" : "md:col-span-5"
-                }`}
-              >
-                <div className={`${l.bg} flex-1 border-b-4 border-ink`}>
-                  <img
-                    src={l.img}
-                    alt={`Manichiură ${l.titlu}`}
-                    width={816}
-                    height={816}
-                    loading="lazy"
-                    className="h-full min-h-64 w-full object-cover"
-                  />
-                </div>
-                <figcaption className="flex items-center justify-between p-4">
-                  <span className="font-display text-xl uppercase tracking-tight sm:text-2xl">
-                    {l.titlu}
-                  </span>
-                  <span className="font-mono text-[11px] font-bold uppercase tracking-[0.15em] text-ink/60">
-                    {l.nr} · {l.tehnica}
-                  </span>
-                </figcaption>
-              </figure>
+              <Lucrare key={l.nr} lucrare={l} lata={i % 2 === 0} />
             ))}
           </div>
 
@@ -537,33 +536,49 @@ function Index() {
 
         {/* PREȚURI */}
         <section id="preturi" className="pb-14 sm:pb-20">
-          <div className="mb-10 flex flex-wrap items-end justify-between gap-4">
+          <div className="mb-10 flex flex-wrap items-start justify-between gap-4">
             <div>
               <p className="font-mono text-[11px] font-bold uppercase tracking-[0.25em] text-cobalt">
                 02 — Tarifar
               </p>
               <h2 className="mt-2 font-display text-4xl uppercase tracking-tight sm:text-5xl">
-                Prețuri clare
+                Prețuri
               </h2>
             </div>
             <p className="max-w-[36ch] font-mono text-xs leading-relaxed text-ink/60">
-              Tarife în lei, stabilite înainte de ședință. Fără costuri ascunse. Plata se
+              Tarife în lei, stabilite înainte de ședință, după o scurtă consultație pe Insta. Fără costuri ascunse. Plata se
               efectuează la finalul programării.
             </p>
           </div>
 
           <div className="mb-4 overflow-x-auto border-4 border-ink bg-paper">
-            <table className="w-full min-w-[520px] border-collapse text-center">
+            <table className="w-full border-collapse text-center sm:min-w-[520px]">
               <thead>
+                {/* Săgeata „Construcții” acoperă coloanele de la Scurt la Extrem */}
+                <tr>
+                  <td colSpan={2} />
+                  <th colSpan={4} scope="colgroup" className="px-1 pb-2 pt-3 sm:px-3">
+                    <span className="block font-mono text-[10px] font-bold uppercase tracking-[0.2em] sm:text-[11px]">
+                      Construcții
+                    </span>
+                    <span aria-hidden="true" className="mt-1 flex items-center">
+                      <span className="h-[3px] flex-1 bg-ink" />
+                      <span className="border-y-[6px] border-l-[10px] border-y-transparent border-l-ink" />
+                    </span>
+                  </th>
+                </tr>
                 <tr className="bg-ink text-cream">
-                  <th className="border-2 border-ink px-3 py-[14px]" />
-                  {lungimi.map((l) => (
+                  <th className="border-2 border-ink px-1 py-2 sm:px-3 sm:py-[14px]" />
+                  {lungimi.map((l, i) => (
                     <th
                       key={l}
                       scope="col"
-                      className="border-2 border-ink px-3 py-[14px] font-display text-xl uppercase leading-none tracking-[0.12em] sm:text-2xl"
+                      className="border-2 border-ink px-1 py-2 font-body text-[11px] font-semibold uppercase leading-none sm:px-3 sm:py-[14px] sm:font-display sm:text-2xl sm:font-normal sm:tracking-[0.12em]"
                     >
-                      {l}
+                      <abbr title={l} className="no-underline sm:hidden">
+                        {lungimiMobil[i]}
+                      </abbr>
+                      <span className="hidden sm:inline">{l}</span>
                     </th>
                   ))}
                 </tr>
@@ -573,7 +588,7 @@ function Index() {
                   <tr key={nivel}>
                     <th
                       scope="row"
-                      className="border-2 border-ink bg-mustard px-3 py-0 font-display text-2xl leading-none tracking-[0.12em] sm:text-3xl"
+                      className="border-2 border-ink bg-mustard px-1 py-0 font-body text-sm font-semibold leading-none sm:px-3 sm:font-display sm:text-3xl sm:font-normal sm:tracking-[0.12em]"
                     >
                       {nivel}
                     </th>
@@ -582,14 +597,14 @@ function Index() {
                         <td
                           key={lungimi[i]}
                           aria-label="Indisponibil"
-                          className="border-2 border-ink bg-ink/15 px-3 py-4 font-mono text-ink/40"
+                          className="border-2 border-ink bg-ink/15 px-1 py-2 font-mono text-ink/40 sm:px-3 sm:py-4"
                         >
                           —
                         </td>
                       ) : (
                         <td
                           key={lungimi[i]}
-                          className="border-2 border-ink px-3 py-4 font-display text-lg text-vermilion sm:text-xl"
+                          className="border-2 border-ink px-1 py-2 font-display text-xs text-vermilion sm:px-3 sm:py-4 sm:text-xl"
                         >
                           {pret} lei
                         </td>
@@ -600,9 +615,23 @@ function Index() {
               </tbody>
             </table>
           </div>
-          <p className="mb-10 font-mono text-xs text-ink/60">
-            N = nivel de complexitate al modelului (N0 – cel mai simplu, N4 – cel mai complex).
-          </p>
+          <div className="mb-10 font-mono text-xs leading-relaxed text-ink/60">
+            <p>N = nivel de complexitate al modelului</p>
+            <ul className="mt-2">
+              {niveluri.map((n) => (
+                <li key={n.nivel}>
+                  <span className="font-bold text-ink">
+                    {n.nivel} – {n.nume}:
+                  </span>{" "}
+                  {n.descriere}
+                </li>
+              ))}
+            </ul>
+            <p className="mt-3">
+              Detaliile și prețul fix se vor oferi în urma unei scurte discuții cu mine pe
+              Instagram. Dacă vrei să povestim, completează formularul de mai jos! Kisses
+            </p>
+          </div>
 
           <h3 className="mb-4 font-display text-2xl uppercase tracking-tight sm:text-3xl">
             Servicii suplimentare
@@ -629,7 +658,7 @@ function Index() {
               ))}
             </div>
             <div className="col-span-12 flex flex-col justify-between gap-4 md:col-span-5">
-              <div className="border-4 border-ink bg-cobalt p-6 text-cream">
+              <div id="oferta" className="scroll-mt-32 border-4 border-ink bg-cobalt p-6 text-cream">
                 <p className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-cream/70">
                   Welcome Gift
                 </p>
@@ -667,9 +696,12 @@ function Index() {
           </div>
 
           <div className="grid grid-cols-12 gap-4">
-            <div className="col-span-12 border-4 border-ink bg-paper p-6 md:col-span-5">
-              <p className="leading-relaxed text-ink/80">
-                Sunt acreditată în manichiură și nail art, cu cursuri de specializare și
+            <div className="col-span-12 border-4 border-ink bg-mustard p-6 md:col-span-5">
+              <p className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-ink/60">
+                Curs
+              </p>
+              <p className="mt-2 leading-relaxed text-ink/80">
+                Sunt acreditată în manichiură și nail art, cu un curs de specializare și
                 practică continuă. Fiecare ședință respectă standarde stricte de igienă —
                 acreditarea e o dovadă, nu un detaliu de subsol.
               </p>
@@ -682,15 +714,7 @@ function Index() {
                 Manichiură &amp; nail art
               </p>
             </div>
-            <div className="col-span-6 border-4 border-ink bg-mustard p-6 md:col-span-2">
-              <p className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-ink/60">
-                Cursuri
-              </p>
-              <p className="mt-2 font-display text-xl uppercase leading-tight">
-                Specializare continuă
-              </p>
-            </div>
-            <div className="col-span-6 border-4 border-ink bg-cobalt p-6 text-cream md:col-span-2">
+            <div className="col-span-12 border-4 border-ink bg-cobalt p-6 text-cream md:col-span-4">
               <p className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-cream/70">
                 Igienă
               </p>
@@ -700,6 +724,9 @@ function Index() {
             </div>
           </div>
         </section>
+
+        {/* ÎNTREBĂRI ȘI SUGESTII */}
+        <SectiuneIntrebari />
       </main>
 
       {/* FOOTER */}
@@ -710,7 +737,7 @@ function Index() {
             <span className="text-cream/50">by Ioana</span>
           </p>
           <p className="font-mono text-[11px] font-bold uppercase tracking-[0.2em] text-cream/50">
-            Manichiuri de autor · © 2026
+            <span className="font-display text-base font-normal normal-case tracking-wide">@ioana__iacob</span> · © 2026
           </p>
         </div>
       </footer>
