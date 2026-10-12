@@ -4,6 +4,7 @@ import { PisicaMesaj, PisicaPopup } from "@/components/pisica";
 import { OfertaPopup } from "@/components/oferta-popup";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { sendBookingRequest } from "@/lib/booking-request.functions";
 import heroImg from "@/assets/hero-popart.jpg";
 import galerie1 from "@/assets/Galerie Proprie/set_niv4_X.jpeg";
 import galerie2 from "@/assets/Galerie Proprie/set_niv3_L.jpeg";
@@ -145,13 +146,37 @@ function Lucrare({ lucrare: l, lata }: { lucrare: (typeof lucrari)[number]; lata
 
 const MAX_POZE = 3;
 
+// Pozele de pe telefon au câțiva MB; le micșorăm ca toate trei să încapă în limita de 4,5 MB a Vercel
+async function micsoreazaPoza(url: string): Promise<string> {
+  const img = new Image();
+  img.src = url;
+  // Unele formate (ex. HEIC în Chrome) nu pot fi citite de browser
+  await img.decode().catch(() => {
+    throw new Error("Una dintre poze nu poate fi citită. Încearcă o poză JPG sau PNG.");
+  });
+  for (const [latura, calitate] of [
+    [1600, 0.82],
+    [1200, 0.7],
+  ] as const) {
+    const scala = Math.min(1, latura / Math.max(img.naturalWidth, img.naturalHeight));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.round(img.naturalWidth * scala);
+    canvas.height = Math.round(img.naturalHeight * scala);
+    canvas.getContext("2d")?.drawImage(img, 0, 0, canvas.width, canvas.height);
+    const base64 = canvas.toDataURL("image/jpeg", calitate).split(",")[1] ?? "";
+    if (base64.length < 1_300_000) return base64;
+  }
+  throw new Error("Una dintre poze este prea mare. Încearcă o altă poză.");
+}
+
 function SectiuneProgramari() {
   const [name, setName] = useState("");
-  const [instagram, setInstagram] = useState("");
   const [phone, setPhone] = useState("");
   const [poze, setPoze] = useState<{ file: File; url: string }[]>([]);
   const [notes, setNotes] = useState("");
   const [done, setDone] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState("");
 
   // Previzualizările sunt URL-uri temporare; le eliberăm la ștergere și la demontare
   const pozeRef = useRef(poze);
@@ -175,7 +200,7 @@ function SectiuneProgramari() {
 
   // Cel puțin o poză sau o notă, ca să am de la ce porni
   const areInspiratie = poze.length > 0 || notes.trim() !== "";
-  const poateTrimite = name.trim() !== "" && instagram.trim() !== "" && areInspiratie;
+  const poateTrimite = name.trim() !== "" && phone.trim() !== "" && areInspiratie && !sending;
 
   const inputCls =
     "w-full border-2 border-ink bg-cream px-4 py-3 font-body text-sm outline-none transition-colors focus:bg-mustard/20";
@@ -206,8 +231,8 @@ function SectiuneProgramari() {
                 Cerere <span className="text-vermilion">trimisă!</span>
               </p>
               <p className="leading-relaxed text-ink/75">
-                Mulțumesc, <strong>{name}</strong>! Îți scriu în curând pe Instagram
-                {phone ? " sau pe WhatsApp" : ""} ca să stabilim ziua, ora și detaliile.
+                Mulțumesc, <strong>{name}</strong>! Îți scriu în curând pe WhatsApp ca să
+                stabilim ziua, ora și detaliile.
               </p>
               <Button
                 type="button"
@@ -226,10 +251,28 @@ function SectiuneProgramari() {
           ) : (
             <form
               className="grid grid-cols-1 gap-5 sm:grid-cols-2"
-              onSubmit={(e) => {
+              onSubmit={async (e) => {
                 e.preventDefault();
-                // TODO: trimiterea efectivă (nume, instagram, telefon, poze, note) nu e încă legată de backend
-                if (poateTrimite) setDone(true);
+                if (!poateTrimite) return;
+                setSending(true);
+                setError("");
+                try {
+                  const photos = await Promise.all(poze.map((p) => micsoreazaPoza(p.url)));
+                  await sendBookingRequest({
+                    data: { name, phone, notes: notes.trim() || undefined, photos },
+                  });
+                  setDone(true);
+                } catch (err) {
+                  // Erorile de validare zod vin ca JSON brut, nu le arătăm clientei
+                  const mesaj = err instanceof Error ? err.message : "";
+                  setError(
+                    mesaj && !mesaj.startsWith("[")
+                      ? mesaj
+                      : "Nu am putut trimite cererea. Verifică datele și încearcă din nou.",
+                  );
+                } finally {
+                  setSending(false);
+                }
               }}
             >
               <div>
@@ -237,14 +280,8 @@ function SectiuneProgramari() {
                 <input id="bk-name" required value={name} onChange={(e) => setName(e.target.value)} className={inputCls} placeholder="Numele tău" />
               </div>
               <div>
-                <label className={labelCls} htmlFor="bk-instagram">Instagram-ul tău</label>
-                <input id="bk-instagram" required value={instagram} onChange={(e) => setInstagram(e.target.value)} className={inputCls} placeholder="@contul_tău" autoComplete="off" />
-              </div>
-              <div className="sm:col-span-2">
-                <label className={labelCls} htmlFor="bk-phone">
-                  Telefon (opțional, dacă preferi comunicarea pe WhatsApp)
-                </label>
-                <input id="bk-phone" type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} className={inputCls} placeholder="07xx xxx xxx" />
+                <label className={labelCls} htmlFor="bk-phone">Telefon (WhatsApp)</label>
+                <input id="bk-phone" type="tel" required value={phone} onChange={(e) => setPhone(e.target.value)} className={inputCls} placeholder="07xx xxx xxx" autoComplete="tel" pattern="\+?[\d\s().\-]{9,20}" title="Un număr de telefon valid, de ex. 07xx xxx xxx" />
               </div>
               <div className="sm:col-span-2">
                 <span className={labelCls}>
@@ -295,12 +332,17 @@ function SectiuneProgramari() {
                     Adaugă cel puțin o poză sau o notă ca să poți trimite cererea.
                   </p>
                 )}
+                {error && (
+                  <p role="alert" className="mb-3 font-mono text-[11px] font-bold text-vermilion">
+                    {error}
+                  </p>
+                )}
                 <Button
                   type="submit"
                   disabled={!poateTrimite}
                   className="h-auto w-full rounded-none border-2 border-ink bg-vermilion px-6 py-4 font-mono text-xs font-bold uppercase tracking-widest text-cream shadow-[4px_4px_0_0_var(--color-ink)] transition-all hover:-translate-y-0.5 hover:bg-ink active:translate-y-0 active:shadow-none disabled:cursor-not-allowed disabled:opacity-50 disabled:shadow-none"
                 >
-                  Trimite cererea
+                  {sending ? "Se trimite…" : "Trimite cererea"}
                 </Button>
               </div>
             </form>
@@ -313,9 +355,8 @@ function SectiuneProgramari() {
               Cum funcționează
             </p>
             <p className="mt-2 leading-relaxed text-cream/90">
-              Completezi formularul, iar eu îți scriu pe Instagram (sau pe WhatsApp, dacă
-              mi-ai lăsat numărul) ca să stabilim împreună ziua, ora, designul și tariful
-              potrivit pentru ce îți dorești.
+              Completezi formularul, iar eu îți scriu pe WhatsApp ca să stabilim împreună ziua, ora,
+              designul și tariful potrivit pentru ce îți dorești.
             </p>
           </div>
           <div className="border-4 border-ink bg-mustard p-6">
