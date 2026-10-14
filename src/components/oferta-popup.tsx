@@ -5,7 +5,7 @@ const SECUNDE_NECESARE = 20;
 const CHEIE_VAZUTA = "oferta-popup-vazuta";
 
 // După 20 s petrecute în secțiunea dată (sau pe pagină, fără sectiuneId) apare
-// un buton albastru „Click me” care duce la caseta cu reducerea de 50%.
+// un buton albastru „Click me” care duce la caseta cu reducerea de 30%.
 // Apare o singură dată pe vizită.
 export function OfertaPopup({ sectiuneId }: { sectiuneId?: string }) {
   const [vizibil, setVizibil] = useState(false);

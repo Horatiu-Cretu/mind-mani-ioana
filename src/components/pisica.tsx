@@ -1,6 +1,9 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { PawPrint, X } from "lucide-react";
 import pisicaKissy from "@/assets/pisica-kissy.png";
+import ochi from "@/assets/ochi.png";
+
+const MESAJ_OCHI = "Life isn't perfect, but your nails can be…";
 
 // Mesaje care pot apărea pe orice pagină
 const MESAJE_COMUNE = [
@@ -9,16 +12,64 @@ const MESAJE_COMUNE = [
   "Not a want, a need",
   "When life gives you lemons… let me do your nails",
   "Romanticising life starts with your nails",
+  MESAJ_OCHI,
+  "You're never fully dressed without a good set of nails",
+  "Nail care = Self care",
+  "getmynailsdoneaholic",
+  "Get nailed!!",
+  "What's said in the nail room… stays in the nail room.",
+  "You are beautiful to the tips of your nails!",
 ];
 
-// Amestecă lista (Fisher–Yates) fără să modifice originalul
-function amestecate(lista: string[]) {
-  const copie = [...lista];
-  for (let i = copie.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [copie[i], copie[j]] = [copie[j]!, copie[i]!];
+// Mesajele care nu sunt doar text; cheia rămâne textul, ca să le putem ține evidența în runde
+const CONTINUT: Record<string, ReactNode> = {
+  [MESAJ_OCHI]: (
+    <>
+      {MESAJ_OCHI}{" "}
+      <img
+        src={ochi}
+        alt=""
+        width={232}
+        height={72}
+        className="inline-block h-[1.4em] w-auto align-middle"
+      />
+    </>
+  ),
+};
+
+const CHEIE_RUNDA = "pisica-runda";
+
+// Runda ține minte ce a apărut deja; o păstrăm în sessionStorage ca să nu o ia de la capăt
+// la fiecare schimbare de pagină sau reîncărcare (altfel primele mesaje ar tot reveni)
+let runda: { vazute: string[]; ultimul: string | null } = { vazute: [], ultimul: null };
+
+function incarcaRunda() {
+  try {
+    const salvata = JSON.parse(sessionStorage.getItem(CHEIE_RUNDA) ?? "null") as
+      typeof runda | null;
+    if (salvata && Array.isArray(salvata.vazute)) runda = salvata;
+  } catch {
+    // fără sessionStorage, runda ține doar cât stă vizitatorul pe site fără reîncărcare
   }
-  return copie;
+}
+
+// Alege la întâmplare dintre mesajele încă nevăzute; când se termină toate, începe o rundă nouă
+// fără mesajul de la final, ca să nu apară același de două ori la rând
+function urmatorulMesaj(mesaje: string[]) {
+  incarcaRunda();
+  let ramase = mesaje.filter((m) => !runda.vazute.includes(m));
+  if (ramase.length === 0) {
+    runda.vazute = [];
+    ramase = mesaje.length > 1 ? mesaje.filter((m) => m !== runda.ultimul) : mesaje;
+  }
+  const ales = ramase[Math.floor(Math.random() * ramase.length)]!;
+  runda = { vazute: [...runda.vazute, ales], ultimul: ales };
+  try {
+    sessionStorage.setItem(CHEIE_RUNDA, JSON.stringify(runda));
+  } catch {
+    // ignorăm: runda rămâne în memorie
+  }
+  return ales;
 }
 
 // mesaj null = doar pisica, fără balon; children se pun peste colțul pozei (ex. butonul X)
@@ -28,7 +79,7 @@ export function PisicaMesaj({
   clasaBalon = "",
   children,
 }: {
-  mesaj: string | null;
+  mesaj: ReactNode;
   className?: string;
   clasaBalon?: string;
   children?: ReactNode;
@@ -59,12 +110,12 @@ export function PisicaMesaj({
 
 const CHEIE_ASCUNSA = "pisica-ascunsa";
 
-// Pisica stă mereu în colțul din dreapta jos; balonul cu mesaj apare la 10–30 s și stă 6 s.
+// Pisica stă mereu în colțul din dreapta jos; balonul cu mesaj apare la 8–24 s și stă 6 s.
 // mesajeExtra se adaugă la cele comune doar pe pagina care le trimite.
-// Mesajele vin dintr-un „săculeț” amestecat: niciunul nu se repetă până nu au apărut toate.
+// Niciun mesaj nu se repetă până nu au apărut toate, nici când vizitatorul schimbă pagina.
 // X-ul o ascunde într-o lăbuță; un click pe lăbuță o aduce înapoi.
 export function PisicaPopup({ mesajeExtra = [] }: { mesajeExtra?: string[] }) {
-  const [mesaj, setMesaj] = useState<string | null>(null);
+  const [mesaj, setMesaj] = useState<ReactNode>(null);
   const [ascunsa, setAscunsa] = useState(false);
 
   // Alegerea de a o ascunde se păstrează între pagini, pe durata vizitei
@@ -88,23 +139,13 @@ export function PisicaPopup({ mesajeExtra = [] }: { mesajeExtra?: string[] }) {
   useEffect(() => {
     if (ascunsa) return;
     const mesaje = [...MESAJE_COMUNE, ...mesajeExtra];
-    let saculet: string[] = [];
-    let ultimul: string | undefined;
-    const urmatorul = () => {
-      if (saculet.length === 0) {
-        saculet = amestecate(mesaje);
-        // Evită același mesaj de două ori la rând la trecerea între runde
-        if (saculet.length > 1 && saculet[0] === ultimul) saculet.push(saculet.shift()!);
-      }
-      ultimul = saculet.shift();
-      return ultimul ?? null;
-    };
     let hideTimer: ReturnType<typeof setTimeout> | undefined;
     let showTimer: ReturnType<typeof setTimeout> | undefined;
     const schedule = () => {
-      const delay = 10_000 + Math.floor(Math.random() * 20_001);
+      const delay = 8_000 + Math.floor(Math.random() * 16_001);
       showTimer = setTimeout(() => {
-        setMesaj(urmatorul());
+        const ales = urmatorulMesaj(mesaje);
+        setMesaj(CONTINUT[ales] ?? ales);
         hideTimer = setTimeout(() => {
           setMesaj(null);
           schedule();

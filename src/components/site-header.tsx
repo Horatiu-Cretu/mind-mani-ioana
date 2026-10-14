@@ -72,7 +72,7 @@ export function SiteHeader() {
       <div className="mx-auto flex max-w-6xl items-center justify-between px-5 py-4 sm:px-8">
         <div className="flex items-center gap-3">
           <InstagramPopup />
-          <a href="/#top" className="font-display text-2xl uppercase tracking-tight">
+          <a href="/#top" className="font-logo text-xl sm:text-2xl">
             Mind <span className="text-vermilion">&amp;</span> Mani
           </a>
         </div>

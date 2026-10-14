@@ -4,6 +4,13 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* Fontul logo-ului, servit local din assets (nu e pe Google Fonts) */
+@font-face {
+  font-family: "Laries";
+  src: url("./assets/fonts/laries.otf") format("opentype");
+  font-display: swap;
+}
+
 /*
  * Design system — Mind & Mani by Ioana
  * Retro/vintage pop-art screenprint: cream paper, flat ink outlines,
@@ -51,12 +58,15 @@
   --color-cream: oklch(0.92 0.05 92);
   --color-paper: oklch(0.95 0.035 92);
   --color-ink: oklch(0.18 0.02 70);
-  --color-vermilion: oklch(0.6 0.23 30);
-  --color-cobalt: oklch(0.45 0.22 265);
-  --color-mustard: oklch(0.8 0.17 88);
+  /* Nuanța pe care o dădea ink/75 peste paper, ca culoare plină (pentru „Mani” din logo) */
+  --color-ink-soft: #4F483B;
+  --color-vermilion: #932626;
+  --color-cobalt: #19068E;
+  --color-mustard: #FFE189;
   --color-powder-pink: oklch(0.82 0.09 6);
   --color-dusty-rose: oklch(0.58 0.12 12);
   --font-display: "Anton", "Arial Black", sans-serif;
+  --font-logo: "Laries", cursive;
   --font-body: "Space Grotesk", system-ui, sans-serif;
   --font-mono: "Space Mono", ui-monospace, monospace;
 }
@@ -69,27 +79,27 @@
   --card-foreground: oklch(0.18 0.02 70);
   --popover: oklch(0.95 0.035 92);
   --popover-foreground: oklch(0.18 0.02 70);
-  --primary: oklch(0.6 0.23 30);
+  --primary: #932626;
   --primary-foreground: oklch(0.95 0.035 92);
-  --secondary: oklch(0.8 0.17 88);
+  --secondary: #FFE189;
   --secondary-foreground: oklch(0.18 0.02 70);
   --muted: oklch(0.87 0.05 92);
   --muted-foreground: oklch(0.4 0.03 70);
-  --accent: oklch(0.45 0.22 265);
+  --accent: #19068E;
   --accent-foreground: oklch(0.95 0.035 92);
-  --destructive: oklch(0.6 0.23 30);
+  --destructive: #932626;
   --destructive-foreground: oklch(0.95 0.035 92);
   --border: oklch(0.18 0.02 70);
   --input: oklch(0.18 0.02 70);
-  --ring: oklch(0.6 0.23 30);
+  --ring: #932626;
   --sidebar: oklch(0.95 0.035 92);
   --sidebar-foreground: oklch(0.18 0.02 70);
-  --sidebar-primary: oklch(0.6 0.23 30);
+  --sidebar-primary: #932626;
   --sidebar-primary-foreground: oklch(0.95 0.035 92);
-  --sidebar-accent: oklch(0.8 0.17 88);
+  --sidebar-accent: #FFE189;
   --sidebar-accent-foreground: oklch(0.18 0.02 70);
   --sidebar-border: oklch(0.18 0.02 70);
-  --sidebar-ring: oklch(0.6 0.23 30);
+  --sidebar-ring: #932626;
 }
 
 @layer base {

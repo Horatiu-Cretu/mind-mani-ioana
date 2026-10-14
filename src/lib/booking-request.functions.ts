@@ -5,16 +5,14 @@ import { z } from "zod";
 const RESEND_URL = "https://api.resend.com/emails";
 // Adresa de test Resend poate trimite doar către emailul contului, adică BOOKING_EMAIL_TO
 const FROM = "Mind & Mani <onboarding@resend.dev>";
-// ~1 MB per poză după base64; clientul le micșorează oricum sub această limită
-const MAX_PHOTO_BASE64 = 1_400_000;
+// ~512 KB per poză (în base64), deci maxim ~1,5 MB de poze pe email
+export const MAX_PHOTO_BASE64 = 700_000;
+// Număr românesc de 10 cifre: mobil (07) sau fix (02)
+export const PHONE_PATTERN = /^0[27]\d{8}$/;
 
 const requestSchema = z.object({
   name: z.string().trim().min(2).max(80),
-  phone: z
-    .string()
-    .trim()
-    .max(20)
-    .regex(/^\+?[\d\s().-]{9,}$/),
+  phone: z.string().trim().regex(PHONE_PATTERN),
   notes: z.string().trim().max(500).optional(),
   photos: z
     .array(
@@ -36,15 +34,15 @@ function escapeHtml(value: string) {
     .replace(/"/g, "&quot;");
 }
 
-// 07xx xxx xxx → 407xxxxxxxx, ca linkul wa.me să deschidă direct conversația cu clienta
-function waNumber(phone: string) {
-  const digits = phone.replace(/\D/g, "").replace(/^00/, "");
-  return digits.startsWith("0") ? `40${digits.slice(1)}` : digits;
+// Doar numerele de mobil au WhatsApp; 07xxxxxxxx → wa.me/407xxxxxxxx
+function waLink(phone: string) {
+  return phone.startsWith("07") ? `https://wa.me/40${phone.slice(1)}` : null;
 }
 
 function buildHtml(data: BookingRequest) {
   const name = escapeHtml(data.name);
   const phone = escapeHtml(data.phone);
+  const wa = waLink(data.phone);
   const notes = data.notes ? escapeHtml(data.notes).replace(/\n/g, "<br>") : "";
   const photos = data.photos
     .map(
@@ -56,8 +54,9 @@ function buildHtml(data: BookingRequest) {
     <div style="font-family:Arial,sans-serif;font-size:15px;line-height:1.5;color:#111">
       <h2 style="margin:0 0 16px">Cerere nouă de programare 💅</h2>
       <p style="margin:0"><strong>Nume:</strong> ${name}</p>
-      <p style="margin:0"><strong>Telefon:</strong> <a href="tel:${phone.replace(/\s/g, "")}">${phone}</a></p>
-      <p style="margin:0 0 16px"><a href="https://wa.me/${waNumber(data.phone)}">Scrie-i pe WhatsApp</a></p>
+      <p style="margin:0"><strong>Telefon:</strong> <a href="tel:${phone}">${phone}</a></p>
+      ${wa ? `<p style="margin:0"><a href="${wa}">Scrie-i pe WhatsApp</a></p>` : ""}
+      <div style="height:16px"></div>
       ${notes ? `<p style="margin:0 0 16px"><strong>Note:</strong><br>${notes}</p>` : ""}
       ${photos ? `<p style="margin:0 0 8px"><strong>Inspirație:</strong></p>${photos}` : ""}
     </div>`;
@@ -69,7 +68,7 @@ function buildText(data: BookingRequest) {
     "",
     `Nume: ${data.name}`,
     `Telefon: ${data.phone}`,
-    `WhatsApp: https://wa.me/${waNumber(data.phone)}`,
+    waLink(data.phone) ? `WhatsApp: ${waLink(data.phone)}` : "",
     data.notes ? `\nNote: ${data.notes}` : "",
     data.photos.length ? `\nPoze inspirație: ${data.photos.length} (atașate)` : "",
   ]

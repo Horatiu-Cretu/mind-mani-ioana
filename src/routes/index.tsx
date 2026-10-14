@@ -4,7 +4,11 @@ import { PisicaMesaj, PisicaPopup } from "@/components/pisica";
 import { OfertaPopup } from "@/components/oferta-popup";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { sendBookingRequest } from "@/lib/booking-request.functions";
+import {
+  MAX_PHOTO_BASE64,
+  PHONE_PATTERN,
+  sendBookingRequest,
+} from "@/lib/booking-request.functions";
 import heroImg from "@/assets/hero-popart.jpg";
 import galerie1 from "@/assets/Galerie Proprie/set_niv4_X.jpeg";
 import galerie2 from "@/assets/Galerie Proprie/set_niv3_L.jpeg";
@@ -145,8 +149,10 @@ function Lucrare({ lucrare: l, lata }: { lucrare: (typeof lucrari)[number]; lata
 }
 
 const MAX_POZE = 3;
+// Peste această mărime, decodarea pe telefon poate bloca pagina
+const MAX_POZA_ORIGINALA_MB = 20;
 
-// Pozele de pe telefon au câțiva MB; le micșorăm ca toate trei să încapă în limita de 4,5 MB a Vercel
+// Pozele de pe telefon au câțiva MB; le micșorăm la o mărime potrivită pentru email (~500 KB)
 async function micsoreazaPoza(url: string): Promise<string> {
   const img = new Image();
   img.src = url;
@@ -155,8 +161,9 @@ async function micsoreazaPoza(url: string): Promise<string> {
     throw new Error("Una dintre poze nu poate fi citită. Încearcă o poză JPG sau PNG.");
   });
   for (const [latura, calitate] of [
-    [1600, 0.82],
-    [1200, 0.7],
+    [1280, 0.8],
+    [1280, 0.65],
+    [1024, 0.6],
   ] as const) {
     const scala = Math.min(1, latura / Math.max(img.naturalWidth, img.naturalHeight));
     const canvas = document.createElement("canvas");
@@ -164,7 +171,7 @@ async function micsoreazaPoza(url: string): Promise<string> {
     canvas.height = Math.round(img.naturalHeight * scala);
     canvas.getContext("2d")?.drawImage(img, 0, 0, canvas.width, canvas.height);
     const base64 = canvas.toDataURL("image/jpeg", calitate).split(",")[1] ?? "";
-    if (base64.length < 1_300_000) return base64;
+    if (base64.length <= MAX_PHOTO_BASE64) return base64;
   }
   throw new Error("Una dintre poze este prea mare. Încearcă o altă poză.");
 }
@@ -185,8 +192,14 @@ function SectiuneProgramari() {
 
   const adaugaPoze = (files: FileList | null) => {
     if (!files) return;
-    const noi = Array.from(files)
-      .filter((f) => f.type.startsWith("image/"))
+    const imagini = Array.from(files).filter((f) => f.type.startsWith("image/"));
+    const potrivite = imagini.filter((f) => f.size <= MAX_POZA_ORIGINALA_MB * 1024 * 1024);
+    setError(
+      potrivite.length < imagini.length
+        ? `Pozele mai mari de ${MAX_POZA_ORIGINALA_MB} MB nu pot fi adăugate.`
+        : "",
+    );
+    const noi = potrivite
       .slice(0, MAX_POZE - poze.length)
       .map((file) => ({ file, url: URL.createObjectURL(file) }));
     setPoze([...poze, ...noi]);
@@ -200,7 +213,8 @@ function SectiuneProgramari() {
 
   // Cel puțin o poză sau o notă, ca să am de la ce porni
   const areInspiratie = poze.length > 0 || notes.trim() !== "";
-  const poateTrimite = name.trim() !== "" && phone.trim() !== "" && areInspiratie && !sending;
+  const telefonValid = PHONE_PATTERN.test(phone);
+  const poateTrimite = name.trim() !== "" && telefonValid && areInspiratie && !sending;
 
   const inputCls =
     "w-full border-2 border-ink bg-cream px-4 py-3 font-body text-sm outline-none transition-colors focus:bg-mustard/20";
@@ -281,7 +295,28 @@ function SectiuneProgramari() {
               </div>
               <div>
                 <label className={labelCls} htmlFor="bk-phone">Telefon (WhatsApp)</label>
-                <input id="bk-phone" type="tel" required value={phone} onChange={(e) => setPhone(e.target.value)} className={inputCls} placeholder="07xx xxx xxx" autoComplete="tel" pattern="\+?[\d\s().\-]{9,20}" title="Un număr de telefon valid, de ex. 07xx xxx xxx" />
+                <input
+                  id="bk-phone"
+                  type="tel"
+                  inputMode="numeric"
+                  required
+                  value={phone}
+                  // Păstrăm doar cifrele, ca să nu poată fi introduse spații, + sau litere
+                  onChange={(e) => setPhone(e.target.value.replace(/\D/g, "").slice(0, 10))}
+                  className={inputCls}
+                  placeholder="07xxxxxxxx"
+                  autoComplete="tel-national"
+                  maxLength={10}
+                  pattern="0[27][0-9]{8}"
+                  title="Introdu un număr de telefon valid."
+                  aria-invalid={phone !== "" && !telefonValid}
+                  aria-describedby="bk-phone-hint"
+                />
+                {phone !== "" && !telefonValid && (
+                  <p id="bk-phone-hint" className="mt-1 font-mono text-[11px] text-vermilion">
+                    Introdu un număr de telefon valid.
+                  </p>
+                )}
               </div>
               <div className="sm:col-span-2">
                 <span className={labelCls}>
@@ -458,15 +493,14 @@ function Index() {
               className="pointer-events-none absolute -right-6 -top-6 size-40 text-ink opacity-[0.07] halftone"
             />
             {/* Logo în bloc pătrat: „Mind &” sus, „Mani” suprapus dedesubt, „by Ioana” în stânga lui */}
-            {/* scale-y alungește blocul; mb compensează înălțimea pe care transformarea nu o ocupă în layout */}
-            <h1 className="mb-[0.35em] inline-grid origin-top-left scale-y-[1.2] grid-cols-[auto_auto] font-display text-7xl uppercase leading-[0.85] tracking-tight sm:text-8xl lg:text-9xl">
+            <h1 className="inline-grid grid-cols-[auto_auto] font-logo text-6xl leading-[1.05] sm:text-8xl lg:text-9xl">
               <span className="col-span-2">
                 Mind <span className="text-vermilion">&amp;</span>
               </span>
               <span className="self-start pr-3 pt-1 font-mono text-[11px] font-bold normal-case tracking-[0.25em] sm:text-sm lg:text-base">
                 by Ioana
               </span>
-              <span className="relative -mt-[0.08em] justify-self-end text-ink/75 [text-shadow:-3px_-3px_0_var(--color-paper)]">
+              <span className="relative -mt-[0.08em] justify-self-end text-ink-soft [text-shadow:-3px_-3px_0_var(--color-paper)]">
                 Mani
               </span>
             </h1>
@@ -501,7 +535,7 @@ function Index() {
               alt="Ilustratie pop-art a unei maini cu manichiura"
               width={912}
               height={1136}
-              className="relative h-full w-full border-4 border-ink object-cover"
+              className="relative h-full w-full border-4 border-ink object-cover saturate-70"
             />
             <span className="absolute bottom-4 left-4 border-2 border-ink bg-cream px-3 py-1 font-mono text-[10px] font-bold uppercase tracking-[0.2em]">
               Afiș nr. 07
@@ -703,11 +737,11 @@ function Index() {
                 <p className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-cream/70">
                   Welcome Gift
                 </p>
-                <p className="mt-2 font-display text-5xl uppercase">50% Off</p>
+                <p className="mt-2 font-display text-5xl uppercase">30% Off</p>
                 <p className="mt-1 font-display text-xl uppercase">la prima programare</p>
                 <p className="mt-3 text-sm text-cream/80">
-                  Ofertă valabilă pentru seturi L sau mai mici și cu un nivel de complexitate
-                  până la N2.
+                  Ofertă valabilă pentru seturi M sau mai mici și cu un nivel de complexitate
+                  până la N3.
                 </p>
               </div>
               <div className="border-4 border-ink bg-cream p-6">
@@ -773,7 +807,7 @@ function Index() {
       {/* FOOTER */}
       <footer className="border-t-4 border-ink bg-ink py-8 text-cream">
         <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-3 px-5 sm:flex-row sm:items-center sm:px-8">
-          <p className="font-display text-2xl uppercase tracking-tight">
+          <p className="font-logo text-2xl">
             Mind <span className="text-vermilion">&amp;</span> Mani{" "}
             <span className="text-cream/50">by Ioana</span>
           </p>
