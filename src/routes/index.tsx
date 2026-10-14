@@ -83,11 +83,11 @@ const lungimi = ["Natural", "Scurt", "Mediu", "Lung", "Extrem"];
 const lungimiMobil = ["Natural", "S", "M", "L", "Extrem"];
 // Prețuri în lei pe lungime; null = combinație indisponibilă
 const niveluri: { nivel: string; nume: string; descriere: string; preturi: (number | null)[] }[] = [
-  { nivel: "N0", nume: "Back to the basics", descriere: "model simplu, fără bătăi de cap", preturi: [110, 140, 150, 170, 210] },
-  { nivel: "N1", nume: "Basics with a twist", descriere: "culoare simplă, pigment sau french ;*", preturi: [120, 150, 160, 180, 220] },
-  { nivel: "N2", nume: "Line me up", descriere: "adaugă un model simplu pe oricâte unghii dorești", preturi: [130, 150, 170, 190, 230] },
-  { nivel: "N3", nume: "Spice me up", descriere: "un model complex/3D pe 2 unghiuțe", preturi: [null, 170, 180, 200, 240] },
-  { nivel: "N4", nume: "Wild'n out", descriere: "go crazy! Strasuri, culori, modele 3D (incluse până la 4) și nu numai", preturi: [null, 190, 200, 220, 250] },
+  { nivel: "N0", nume: "Back to the basics", descriere: "model simplu, fără bătăi de cap", preturi: [110, 150, 160, 180, 220] },
+  { nivel: "N1", nume: "Basics with a twist", descriere: "culoare simplă, pigment sau french ;*", preturi: [120, 160, 170, 190, 230] },
+  { nivel: "N2", nume: "Line me up", descriere: "adaugă un model simplu pe oricâte unghii dorești", preturi: [130, 170, 180, 200, 240] },
+  { nivel: "N3", nume: "Spice me up", descriere: "un model complex/3D pe 2 unghiuțe", preturi: [null, 180, 190, 210, 250] },
+  { nivel: "N4", nume: "Wild'n out", descriere: "go crazy! Strasuri, culori, modele 3D (incluse până la 4) și nu numai", preturi: [null, 200, 210, 230, 260] },
 ];
 
 function Lucrare({ lucrare: l, lata }: { lucrare: (typeof lucrari)[number]; lata: boolean }) {
