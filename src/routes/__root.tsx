@@ -15,6 +15,38 @@ import { reportLovableError } from "../lib/lovable-error-reporting";
 
 const GA_MEASUREMENT_ID = "G-HTD2J1CGGZ";
 
+// Skips GA for bots/automation, non-production hosts, and browsers opted out via
+// `?notrack` (undo with `?track`) so the owner's own visits don't count.
+const GA_LOADER = `(function () {
+  var dataLayer = (window.dataLayer = window.dataLayer || []);
+  function gtag() { dataLayer.push(arguments); }
+  window.gtag = gtag;
+
+  var params = new URLSearchParams(location.search);
+  try {
+    if (params.has('notrack')) localStorage.setItem('ga_optout', '1');
+    if (params.has('track')) localStorage.removeItem('ga_optout');
+    if (localStorage.getItem('ga_optout') === '1') return;
+  } catch (e) {}
+
+  var host = location.hostname;
+  if (host === 'localhost' || host === '127.0.0.1' || /lovableproject\\.com$|^id-preview--/.test(host)) return;
+
+  var ua = navigator.userAgent || '';
+  if (
+    navigator.webdriver ||
+    !navigator.languages || navigator.languages.length === 0 ||
+    /bot|crawl|spider|slurp|headless|lighthouse|pagespeed|gtmetrix|pingdom|uptime|facebookexternalhit|python|curl|wget|axios|node-fetch|phantom|selenium|puppeteer|playwright/i.test(ua)
+  ) return;
+
+  var s = document.createElement('script');
+  s.async = true;
+  s.src = 'https://www.googletagmanager.com/gtag/js?id=${GA_MEASUREMENT_ID}';
+  document.head.appendChild(s);
+  gtag('js', new Date());
+  gtag('config', '${GA_MEASUREMENT_ID}');
+})();`;
+
 function NotFoundComponent() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
@@ -110,17 +142,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       },
     ],
     scripts: [
-      // Google tag (gtag.js) — GA4
-      {
-        src: `https://www.googletagmanager.com/gtag/js?id=${GA_MEASUREMENT_ID}`,
-        async: true,
-      },
-      {
-        children: `window.dataLayer = window.dataLayer || [];
-function gtag(){dataLayer.push(arguments);}
-gtag('js', new Date());
-gtag('config', '${GA_MEASUREMENT_ID}');`,
-      },
+      // Google tag (gtag.js) — GA4, only loaded for real visitors (see GA_LOADER).
+      { children: GA_LOADER },
     ],
   }),
   shellComponent: RootShell,
