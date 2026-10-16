@@ -577,8 +577,7 @@ function Index() {
       <main className="mx-auto max-w-6xl px-5 sm:px-8">
         {/* INSPO */}
         <section id="inspo" className="py-14 sm:py-20">
-          <PisicaPopup />
-          <OfertaPopup sectiuneId="inspo" />
+          <PisicaPopup deasupra={<OfertaPopup />} />
           <div className="mb-10 flex flex-wrap items-end justify-between gap-4">
             <div>
               <p className="font-mono text-[11px] font-bold uppercase tracking-[0.25em] text-vermilion">
@@ -711,48 +710,33 @@ function Index() {
           <h3 className="mb-4 font-display text-2xl uppercase tracking-tight sm:text-3xl">
             Servicii suplimentare
           </h3>
-          <div className="grid grid-cols-12 gap-4">
-            <div className="col-span-12 overflow-hidden border-4 border-ink bg-paper self-center md:col-span-7">
-              {serviciiSuplimentare.map((t, i) => (
-                <div
-                  key={t.nume}
-                  className={`flex items-baseline justify-between gap-4 px-5 py-4 ${
-                    i < serviciiSuplimentare.length - 1 ? "border-b-2 border-ink" : ""
-                  }`}
-                >
-                  <div>
-                    <p className="font-display text-lg uppercase tracking-tight sm:text-xl">
-                      {t.nume}
-                    </p>
-                    {t.detalii && <p className="text-sm text-ink/65">{t.detalii}</p>}
-                  </div>
-                  <p className="shrink-0 text-right font-display text-2xl text-vermilion sm:text-3xl">
-                    {t.pret}
+          <div className="overflow-hidden border-4 border-ink bg-paper">
+            {serviciiSuplimentare.map((t, i) => (
+              <div
+                key={t.nume}
+                className={`flex items-baseline justify-between gap-4 px-5 py-4 ${
+                  i < serviciiSuplimentare.length - 1 ? "border-b-2 border-ink" : ""
+                }`}
+              >
+                <div>
+                  <p className="font-display text-lg uppercase tracking-tight sm:text-xl">
+                    {t.nume}
                   </p>
+                  {t.detalii && <p className="text-sm text-ink/65">{t.detalii}</p>}
                 </div>
-              ))}
-            </div>
-            <div className="col-span-12 flex flex-col justify-between gap-4 md:col-span-5">
-              <div id="oferta" className="scroll-mt-32 border-4 border-ink bg-cobalt p-6 text-cream">
-                <p className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-cream/70">
-                  Welcome Gift
-                </p>
-                <p className="mt-2 font-display text-5xl uppercase">30% Off</p>
-                <p className="mt-1 font-display text-xl uppercase">la prima programare</p>
-                <p className="mt-3 text-sm text-cream/80">
-                  Ofertă valabilă pentru seturi M sau mai mici și cu un nivel de complexitate
-                  până la N3.
+                <p className="shrink-0 text-right font-display text-2xl text-vermilion sm:text-3xl">
+                  {t.pret}
                 </p>
               </div>
-              <div className="border-4 border-ink bg-cream p-6">
-                <p className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-ink/60">
-                  La fiecare ședință
-                </p>
-                <p className="mt-2 leading-relaxed">
-                  Instrumentar sterilizat, produse profesionale și o cafea bună.
-                </p>
-              </div>
-            </div>
+            ))}
+          </div>
+          <div className="mt-4 border-4 border-ink bg-cream p-6">
+            <p className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-ink/60">
+              La fiecare ședință
+            </p>
+            <p className="mt-2 leading-relaxed">
+              Instrumentar sterilizat, produse profesionale și o cafea bună.
+            </p>
           </div>
         </section>
 

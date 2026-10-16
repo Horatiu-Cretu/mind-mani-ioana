@@ -85,8 +85,7 @@ function Galerie() {
   return (
     <div className="min-h-screen bg-cream font-body text-ink antialiased">
       <SiteHeader />
-      <PisicaPopup mesajeExtra={["The doomscrolling you'll love"]} />
-      <OfertaPopup />
+      <PisicaPopup mesajeExtra={["The doomscrolling you'll love"]} deasupra={<OfertaPopup />} />
 
       <main className="mx-auto max-w-6xl px-5 py-14 sm:px-8 sm:py-20">
         <div className="mb-10 flex flex-wrap items-end justify-between gap-4">

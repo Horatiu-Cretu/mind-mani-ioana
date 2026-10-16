@@ -114,7 +114,14 @@ const CHEIE_ASCUNSA = "pisica-ascunsa";
 // mesajeExtra se adaugă la cele comune doar pe pagina care le trimite.
 // Niciun mesaj nu se repetă până nu au apărut toate, nici când vizitatorul schimbă pagina.
 // X-ul o ascunde într-o lăbuță; un click pe lăbuță o aduce înapoi.
-export function PisicaPopup({ mesajeExtra = [] }: { mesajeExtra?: string[] }) {
+// deasupra se pune peste pisică (sau lăbuță), în același colț (ex. tag-ul cu reducerea).
+export function PisicaPopup({
+  mesajeExtra = [],
+  deasupra,
+}: {
+  mesajeExtra?: string[];
+  deasupra?: ReactNode;
+}) {
   const [mesaj, setMesaj] = useState<ReactNode>(null);
   const [ascunsa, setAscunsa] = useState(false);
 
@@ -161,33 +168,30 @@ export function PisicaPopup({ mesajeExtra = [] }: { mesajeExtra?: string[] }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- lista e fixă pe fiecare pagină
   }, [ascunsa]);
 
-  if (ascunsa) {
-    return (
-      <button
-        type="button"
-        onClick={() => schimbaAscunsa(false)}
-        aria-label="Arată pisica"
-        className="cat-in fixed bottom-3 right-3 z-50 grid size-11 place-items-center border-2 border-ink bg-powder-pink shadow-[3px_3px_0_0_var(--color-ink)] transition-all hover:-translate-y-0.5 hover:bg-vermilion hover:text-cream active:translate-y-0 active:shadow-none sm:bottom-6 sm:right-6"
-      >
-        <PawPrint className="size-5" strokeWidth={2.5} />
-      </button>
-    );
-  }
-
   return (
-    <PisicaMesaj
-      mesaj={mesaj}
-      clasaBalon="bubble-pop pointer-events-none"
-      className="cat-in fixed bottom-3 right-3 z-50 sm:bottom-6 sm:right-6"
-    >
-      <button
-        type="button"
-        onClick={() => schimbaAscunsa(true)}
-        aria-label="Ascunde pisica"
-        className="absolute -right-1 top-2 grid size-5 place-items-center border-2 border-ink bg-cream sm:right-3 sm:top-4 sm:size-6"
-      >
-        <X className="size-3 sm:size-3.5" strokeWidth={3} />
-      </button>
-    </PisicaMesaj>
+    <div className="fixed bottom-3 right-3 z-50 flex flex-col items-end gap-3 sm:bottom-6 sm:right-6">
+      {deasupra}
+      {ascunsa ? (
+        <button
+          type="button"
+          onClick={() => schimbaAscunsa(false)}
+          aria-label="Arată pisica"
+          className="cat-in grid size-11 place-items-center border-2 border-ink bg-powder-pink shadow-[3px_3px_0_0_var(--color-ink)] transition-all hover:-translate-y-0.5 hover:bg-vermilion hover:text-cream active:translate-y-0 active:shadow-none"
+        >
+          <PawPrint className="size-5" strokeWidth={2.5} />
+        </button>
+      ) : (
+        <PisicaMesaj mesaj={mesaj} clasaBalon="bubble-pop pointer-events-none" className="cat-in">
+          <button
+            type="button"
+            onClick={() => schimbaAscunsa(true)}
+            aria-label="Ascunde pisica"
+            className="absolute -right-1 top-2 grid size-5 place-items-center border-2 border-ink bg-cream sm:right-3 sm:top-4 sm:size-6"
+          >
+            <X className="size-3 sm:size-3.5" strokeWidth={3} />
+          </button>
+        </PisicaMesaj>
+      )}
+    </div>
   );
 }
