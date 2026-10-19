@@ -1,4 +1,15 @@
-import { initAll } from "@amplitude/unified";
+import { init } from "@amplitude/analytics-browser";
+
+// Public browser key (it ships to every visitor anyway), kept in code like GA_MEASUREMENT_ID
+// because .env.local is gitignored and never reaches the Lovable build.
+const AMPLITUDE_API_KEY = "a4f7efe1e7b01190e20bb9adb9cb3ed8";
+
+declare global {
+  interface Window {
+    // Set by GA_LOADER in __root.tsx for real production visitors only.
+    __trackingAllowed?: boolean;
+  }
+}
 
 let initialized = false;
 
@@ -6,15 +17,10 @@ let initialized = false;
 export function initAmplitude() {
   if (initialized) return;
   initialized = true;
+  if (!window.__trackingAllowed) return;
 
-  const amplitudeKey = import.meta.env["VITE_AMPLITUDE_API_KEY"];
-  if (!amplitudeKey) {
-    console.error("[amplitude] VITE_AMPLITUDE_API_KEY is not set — no events will be sent");
-    return;
-  }
-  initAll(amplitudeKey, {
+  init(AMPLITUDE_API_KEY, {
     serverZone: "US",
-    analytics: { autocapture: true },
-    sessionReplay: { sampleRate: 1 },
+    autocapture: true,
   });
 }

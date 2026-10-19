@@ -16,8 +16,9 @@ import { initAmplitude } from "../lib/amplitude";
 
 const GA_MEASUREMENT_ID = "G-HTD2J1CGGZ";
 
-// Skips GA for bots/automation, non-production hosts, and browsers opted out via
-// `?notrack` (undo with `?track`) so the owner's own visits don't count.
+// Skips analytics for bots/automation, non-production hosts, and browsers opted out via
+// `?notrack` (undo with `?track`) so the owner's own visits don't count. Sets
+// `window.__trackingAllowed` so Amplitude (src/lib/amplitude.ts) follows the same rules.
 const GA_LOADER = `(function () {
   var dataLayer = (window.dataLayer = window.dataLayer || []);
   function gtag() { dataLayer.push(arguments); }
@@ -39,6 +40,8 @@ const GA_LOADER = `(function () {
     !navigator.languages || navigator.languages.length === 0 ||
     /bot|crawl|spider|slurp|headless|lighthouse|pagespeed|gtmetrix|pingdom|uptime|facebookexternalhit|python|curl|wget|axios|node-fetch|phantom|selenium|puppeteer|playwright/i.test(ua)
   ) return;
+
+  window.__trackingAllowed = true;
 
   var s = document.createElement('script');
   s.async = true;

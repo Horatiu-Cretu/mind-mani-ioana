@@ -3,7 +3,7 @@ import { SiteHeader } from "@/components/site-header";
 import { PisicaMesaj, PisicaPopup } from "@/components/pisica";
 import { OfertaPopup } from "@/components/oferta-popup";
 import { useEffect, useRef, useState } from "react";
-import { track } from "@amplitude/unified";
+import { track } from "@amplitude/analytics-browser";
 import { Button } from "@/components/ui/button";
 import {
   MAX_PHOTO_BASE64,
