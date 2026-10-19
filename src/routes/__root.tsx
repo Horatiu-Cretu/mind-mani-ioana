@@ -12,6 +12,7 @@ import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
+import { initAmplitude } from "../lib/amplitude";
 
 const GA_MEASUREMENT_ID = "G-HTD2J1CGGZ";
 
@@ -168,6 +169,10 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+
+  useEffect(() => {
+    initAmplitude();
+  }, []);
 
   return (
     <QueryClientProvider client={queryClient}>

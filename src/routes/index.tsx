@@ -3,6 +3,7 @@ import { SiteHeader } from "@/components/site-header";
 import { PisicaMesaj, PisicaPopup } from "@/components/pisica";
 import { OfertaPopup } from "@/components/oferta-popup";
 import { useEffect, useRef, useState } from "react";
+import { track } from "@amplitude/unified";
 import { Button } from "@/components/ui/button";
 import {
   MAX_PHOTO_BASE64,
@@ -275,6 +276,7 @@ function SectiuneProgramari() {
                   await sendBookingRequest({
                     data: { name, phone, notes: notes.trim() || undefined, photos },
                   });
+                  track("Booking Request Sent");
                   setDone(true);
                 } catch (err) {
                   // Erorile de validare zod vin ca JSON brut, nu le arătăm clientei
