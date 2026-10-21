@@ -1,15 +1,49 @@
-// @lovable.dev/vite-tanstack-config already includes the following — do NOT add them manually
-// or the app will break with duplicate plugins:
-//   - TanStack devtools (dev-only, first), tanstackStart, viteReact, tailwindcss, tsConfigPaths,
-//     nitro (build-only using cloudflare as a default target), VITE_* env injection, @ path alias,
-//     React/TanStack dedupe, error logger plugins, and sandbox detection (port/host/strictPort).
-// You can pass additional config via defineConfig({ vite: { ... }, etc... }) if needed.
-import { defineConfig } from "@lovable.dev/vite-tanstack-config";
+import { defineConfig, loadEnv } from "vite";
+import tailwindcss from "@tailwindcss/vite";
+import tsConfigPaths from "vite-tsconfig-paths";
+import { tanstackStart } from "@tanstack/react-start/plugin/vite";
+import viteReact from "@vitejs/plugin-react";
+import { nitro } from "nitro/vite";
+import { fileURLToPath } from "node:url";
 
-export default defineConfig({
-  tanstackStart: {
-    // Redirect TanStack Start's bundled server entry to src/server.ts (our SSR error wrapper).
-    // nitro/vite builds from this
-    server: { entry: "server" },
-  },
+export default defineConfig(({ command, mode }) => {
+  // În dev, funcțiile de server citesc secretele din .env.local (vezi .env.example); în producție vin din Cloudflare
+  if (command === "serve") Object.assign(process.env, loadEnv(mode, process.cwd(), ""));
+  return {
+    server: { host: "::", port: 8080 },
+    resolve: {
+      // Aliasul trebuie declarat și aici: import.meta.glob (galeria) nu trece prin vite-tsconfig-paths
+      alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) },
+      dedupe: [
+        "react",
+        "react-dom",
+        "react/jsx-runtime",
+        "react/jsx-dev-runtime",
+        "@tanstack/react-query",
+      ],
+    },
+    plugins: [
+      tailwindcss(),
+      tsConfigPaths({ projects: ["./tsconfig.json"] }),
+      tanstackStart({
+        // Redirect TanStack Start's bundled server entry to src/server.ts (our SSR error wrapper).
+        server: { entry: "server" },
+        // Codul din fișierele *.server.ts (chei Resend, semnarea tokenurilor) nu are voie în bundle-ul de browser
+        importProtection: {
+          behavior: "error",
+          client: { files: ["**/server/**"], specifiers: ["server-only"] },
+        },
+      }),
+      // Nitro împachetează serverul pentru Cloudflare Workers doar la build; în dev rulează Vite
+      ...(command === "build"
+        ? [
+            nitro({
+              preset: "cloudflare-module",
+              cloudflare: { nodeCompat: true, deployConfig: true },
+            }),
+          ]
+        : []),
+      viteReact(),
+    ],
+  };
 });

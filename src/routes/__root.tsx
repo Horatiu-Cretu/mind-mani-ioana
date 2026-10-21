@@ -11,7 +11,6 @@ import {
 import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
-import { reportLovableError } from "../lib/lovable-error-reporting";
 import { initAmplitude } from "../lib/amplitude";
 
 const GA_MEASUREMENT_ID = "G-HTD2J1CGGZ";
@@ -32,7 +31,7 @@ const GA_LOADER = `(function () {
   } catch (e) {}
 
   var host = location.hostname;
-  if (host === 'localhost' || host === '127.0.0.1' || /lovableproject\\.com$|^id-preview--/.test(host)) return;
+  if (host === 'localhost' || host === '127.0.0.1' || /\\.workers\\.dev$|\\.pages\\.dev$/.test(host)) return;
 
   var ua = navigator.userAgent || '';
   if (
@@ -76,9 +75,6 @@ function NotFoundComponent() {
 function ErrorComponent({ error, reset }: ErrorComponentProps) {
   console.error(error);
   const router = useRouter();
-  useEffect(() => {
-    reportLovableError(error, { boundary: "tanstack_root_error_component" });
-  }, [error]);
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
@@ -116,16 +112,16 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Mind & Mani by Ioana — Nail Artist" },
+      { title: "Manichiură Cluj și unghii gel Cluj — Mind & Mani by Ioana" },
       {
         name: "description",
         content:
-          "Manichiuri de autor create manual de Ioana: galerie, prețuri și acreditare profesională.",
+          "Manichiură Cluj și unghii gel Cluj în zona Iulius Mall, Mărăști: construcții și nail art pictat manual de Ioana. Prețuri clare și programare online.",
       },
-      { property: "og:title", content: "Mind & Mani by Ioana — Nail Artist" },
+      { property: "og:title", content: "Manichiură Cluj și unghii gel Cluj — Mind & Mani by Ioana" },
       {
         property: "og:description",
-        content: "Manichiuri de autor create manual de Ioana: galerie, prețuri și acreditare.",
+        content: "Manichiură Cluj și unghii gel Cluj în zona Iulius Mall, Mărăști: construcții și nail art pictat manual de Ioana. Prețuri clare și programare online.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },

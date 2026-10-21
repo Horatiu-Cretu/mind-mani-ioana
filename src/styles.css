@@ -65,6 +65,9 @@
   --color-mustard: #FFE189;
   --color-powder-pink: oklch(0.82 0.09 6);
   --color-dusty-rose: oklch(0.58 0.12 12);
+  --color-brown: #6B4226;
+  /* Roz neon pentru tag-ul de Instagram din header, doar la hover/focus */
+  --color-neon: #FF2E97;
   --font-display: "Anton", "Arial Black", sans-serif;
   --font-logo: "Laries", cursive;
   --font-body: "Space Grotesk", system-ui, sans-serif;
@@ -117,6 +120,23 @@
 @utility halftone {
   background-image: radial-gradient(currentColor 1.4px, transparent 1.5px);
   background-size: 9px 9px;
+}
+
+/* Neonul „se aprinde” cu o pâlpâire scurtă, ca o firmă */
+@keyframes mm-neon-on {
+  0% {
+    opacity: 0.35;
+  }
+  12% {
+    opacity: 1;
+  }
+  22% {
+    opacity: 0.45;
+  }
+  34%,
+  100% {
+    opacity: 1;
+  }
 }
 
 @keyframes mm-rise {

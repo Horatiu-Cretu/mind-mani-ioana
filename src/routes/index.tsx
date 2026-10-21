@@ -2,6 +2,9 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { SiteHeader } from "@/components/site-header";
 import { PisicaMesaj, PisicaPopup } from "@/components/pisica";
 import { OfertaPopup } from "@/components/oferta-popup";
+import { CalendarProgramari } from "@/components/calendar-programari";
+import { SectiuneRecenzii } from "@/components/sectiune-recenzii";
+import { INSTAGRAM_HANDLE, INSTAGRAM_URL } from "@/lib/contact";
 import { useEffect, useRef, useState } from "react";
 import { track } from "@amplitude/analytics-browser";
 import { Button } from "@/components/ui/button";
@@ -10,6 +13,7 @@ import {
   PHONE_PATTERN,
   sendBookingRequest,
 } from "@/lib/booking-request.functions";
+import { lungimi, lungimiMobil, niveluri } from "@/lib/preturi";
 import heroImg from "@/assets/hero-popart.jpg";
 import galerie1 from "@/assets/Galerie Proprie/set_niv4_X.jpeg";
 import galerie2 from "@/assets/Galerie Proprie/set_niv3_L.jpeg";
@@ -19,20 +23,25 @@ import original1 from "@/assets/Galerie Proprie/my_roman_empire_nails.jpeg";
 import original2 from "@/assets/Galerie Proprie/linezz_nails.jpeg";
 import original3 from "@/assets/Galerie Proprie/flower_lines_nails.jpeg";
 import original4 from "@/assets/Galerie Proprie/flowers_nails.jpeg";
+import diploma from "@/assets/Galerie Proprie/poza_diploma_2.jpeg";
 
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Mind & Mani by Ioana — Nail Artist" },
+      { title: "Manichiură Cluj și unghii gel Cluj — Mind & Mani by Ioana" },
       {
         name: "description",
         content:
-          "Manichiuri de autor create manual de Ioana: galerie de nail art, prețuri clare și acreditare profesională.",
+          "Manichiură Cluj și unghii gel Cluj în zona Iulius Mall, Mărăști: construcții și nail art pictat manual de Ioana. Prețuri clare și programare online.",
       },
-      { property: "og:title", content: "Mind & Mani by Ioana — Nail Artist" },
+      {
+        property: "og:title",
+        content: "Manichiură Cluj și unghii gel Cluj — Mind & Mani by Ioana",
+      },
       {
         property: "og:description",
-        content: "Manichiuri de autor, pictate manual: galerie, prețuri și acreditare.",
+        content:
+          "Manichiură Cluj și unghii gel Cluj în zona Iulius Mall, Mărăști: construcții și nail art pictat manual de Ioana. Prețuri clare și programare online.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -73,22 +82,10 @@ const lucrari = [
 ];
 
 const serviciiSuplimentare: { nume: string; detalii?: string; pret: string }[] = [
-  { nume: "Întreținere", pret: "Preț inițial − 10 lei" },
+  { nume: "Întreținere", pret: "Preț construcție − 30 lei" },
   { nume: "Baby Boomer", pret: "+10 lei" },
   { nume: "Demontare", pret: "40 lei" },
   { nume: "Modele 3D suplimentare", detalii: "(≥ 3 modele 3D)", pret: "+5 lei/design" },
-];
-
-const lungimi = ["Natural", "Scurt", "Mediu", "Lung", "Extrem"];
-// Pe mobil lungimile din mijloc apar doar cu inițiala, ca tabelul să încapă pe ecran
-const lungimiMobil = ["Natural", "S", "M", "L", "Extrem"];
-// Prețuri în lei pe lungime; null = combinație indisponibilă
-const niveluri: { nivel: string; nume: string; descriere: string; preturi: (number | null)[] }[] = [
-  { nivel: "N0", nume: "Back to the basics", descriere: "model simplu, fără bătăi de cap", preturi: [110, 150, 160, 180, 220] },
-  { nivel: "N1", nume: "Basics with a twist", descriere: "culoare simplă, pigment sau french ;*", preturi: [120, 160, 170, 190, 230] },
-  { nivel: "N2", nume: "Line me up", descriere: "adaugă un model simplu pe oricâte unghii dorești", preturi: [130, 170, 180, 200, 240] },
-  { nivel: "N3", nume: "Spice me up", descriere: "un model complex/3D pe 2 unghiuțe", preturi: [null, 180, 190, 210, 250] },
-  { nivel: "N4", nume: "Wild'n out", descriere: "go crazy! Strasuri, culori, modele 3D (incluse până la 4) și nu numai", preturi: [null, 200, 210, 230, 260] },
 ];
 
 function Lucrare({ lucrare: l, lata }: { lucrare: (typeof lucrari)[number]; lata: boolean }) {
@@ -118,7 +115,12 @@ function Lucrare({ lucrare: l, lata }: { lucrare: (typeof lucrari)[number]; lata
             transitionDelay: `${intarziere}ms`,
           };
           return i < 2 ? (
-            <div key={strat} aria-hidden="true" className={`pop-reveal absolute inset-0 ${strat}`} style={stil} />
+            <div
+              key={strat}
+              aria-hidden="true"
+              className={`pop-reveal absolute inset-0 ${strat}`}
+              style={stil}
+            />
           ) : (
             <img
               key="original"
@@ -219,14 +221,15 @@ function SectiuneProgramari() {
 
   const inputCls =
     "w-full border-2 border-ink bg-cream px-4 py-3 font-body text-sm outline-none transition-colors focus:bg-mustard/20";
-  const labelCls = "mb-1 block font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-ink/60";
+  const labelCls =
+    "mb-1 block font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-ink/60";
 
   return (
     <section id="programari" className="pb-14 sm:pb-20">
       <div className="mb-10 flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="font-mono text-[11px] font-bold uppercase tracking-[0.25em] text-vermilion">
-            03 — Programări
+            05 — Programare cu poze
           </p>
           <h2 className="mt-2 font-display text-4xl uppercase tracking-tight sm:text-5xl">
             Haide să discutăm despre ce îți dorești
@@ -246,8 +249,8 @@ function SectiuneProgramari() {
                 Cerere <span className="text-vermilion">trimisă!</span>
               </p>
               <p className="leading-relaxed text-ink/75">
-                Mulțumesc, <strong>{name}</strong>! Îți scriu în curând pe WhatsApp ca să
-                stabilim ziua, ora și detaliile.
+                Mulțumesc, <strong>{name}</strong>! Îți scriu în curând ca să stabilim ziua, ora și
+                detaliile.
               </p>
               <Button
                 type="button"
@@ -292,11 +295,22 @@ function SectiuneProgramari() {
               }}
             >
               <div>
-                <label className={labelCls} htmlFor="bk-name">Nume / cum vrei să îți spun</label>
-                <input id="bk-name" required value={name} onChange={(e) => setName(e.target.value)} className={inputCls} placeholder="Numele tău" />
+                <label className={labelCls} htmlFor="bk-name">
+                  Nume / cum vrei să îți spun
+                </label>
+                <input
+                  id="bk-name"
+                  required
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  className={inputCls}
+                  placeholder="Numele tău"
+                />
               </div>
               <div>
-                <label className={labelCls} htmlFor="bk-phone">Telefon (WhatsApp)</label>
+                <label className={labelCls} htmlFor="bk-phone">
+                  Telefon
+                </label>
                 <input
                   id="bk-phone"
                   type="tel"
@@ -321,13 +335,18 @@ function SectiuneProgramari() {
                 )}
               </div>
               <div className="sm:col-span-2">
-                <span className={labelCls}>
-                  Inspirația pt manichiura ta (max. {MAX_POZE} poze)
-                </span>
+                <span className={labelCls}>Inspirația pt manichiura ta (max. {MAX_POZE} poze)</span>
                 <div className="grid grid-cols-3 gap-3">
                   {poze.map((p, i) => (
-                    <div key={p.url} className="relative aspect-square border-2 border-ink bg-cream">
-                      <img src={p.url} alt={`Inspirație ${i + 1}`} className="h-full w-full object-cover" />
+                    <div
+                      key={p.url}
+                      className="relative aspect-square border-2 border-ink bg-cream"
+                    >
+                      <img
+                        src={p.url}
+                        alt={`Inspirație ${i + 1}`}
+                        className="h-full w-full object-cover"
+                      />
                       <button
                         type="button"
                         onClick={() => stergePoza(i)}
@@ -360,8 +379,17 @@ function SectiuneProgramari() {
                 />
               </div>
               <div className="sm:col-span-2">
-                <label className={labelCls} htmlFor="bk-notes">Note</label>
-                <textarea id="bk-notes" value={notes} onChange={(e) => setNotes(e.target.value)} rows={3} className={inputCls} placeholder="Preferințe de culoare, lungime, ce îți dorești…" />
+                <label className={labelCls} htmlFor="bk-notes">
+                  Note
+                </label>
+                <textarea
+                  id="bk-notes"
+                  value={notes}
+                  onChange={(e) => setNotes(e.target.value)}
+                  rows={3}
+                  className={inputCls}
+                  placeholder="Preferințe de culoare, lungime, ce îți dorești…"
+                />
               </div>
               <div className="sm:col-span-2">
                 {!areInspiratie && (
@@ -392,19 +420,16 @@ function SectiuneProgramari() {
               Cum funcționează
             </p>
             <p className="mt-2 leading-relaxed text-cream/90">
-              Completezi formularul, iar eu îți scriu pe WhatsApp ca să stabilim împreună ziua, ora,
-              designul și tariful potrivit pentru ce îți dorești.
+              Completezi formularul, iar eu îți scriu ca să stabilim împreună ziua, ora, designul și
+              tariful potrivit pentru ce îți dorești.
             </p>
           </div>
           <div className="border-4 border-ink bg-mustard p-6">
             <p className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-ink/60">
-              Plată
+              Igienă
             </p>
             <p className="mt-2 font-display text-2xl uppercase leading-tight">
-              Plata se efectuează la finalul programării
-            </p>
-            <p className="mt-3 text-sm text-ink/75">
-              Nu plătești nimic în avans — achiți cash sau prin transfer bancar după ședință.
+              Sterilizare la fiecare client
             </p>
           </div>
         </div>
@@ -413,69 +438,56 @@ function SectiuneProgramari() {
   );
 }
 
-function SectiuneIntrebari() {
-  const [mesaj, setMesaj] = useState("");
-  const [trimis, setTrimis] = useState(false);
+const intrebariFrecvente: { intrebare: string; raspuns: string }[] = [
+  {
+    intrebare: "Cât durează o programare?",
+    raspuns:
+      "Depinde de ce îți dorești. În general, o manichiură semipermanentă poate fi realizată într-o oră, iar la modelele mai complicate ne putem întinde în jur de 3 ore.",
+  },
+  {
+    intrebare: "Unde te găsesc?",
+    raspuns:
+      "În zona Iulius Mall, cartierul Mărăști. Adresa exactă ți-o trimit când confirmăm programarea.",
+  },
+  {
+    intrebare: "Ce se întâmplă dacă se rupe o unghie?",
+    raspuns:
+      "Dacă unghia se rupe în mai puțin de o săptămână și jumătate, vii înapoi și o vom reface fără niciun cost. După aceea, pentru mai puțin de 4 unghii, costul este de 10 lei per unghie.",
+  },
+  {
+    intrebare: "Ce produse folosești?",
+    raspuns:
+      "Lucrez cu produse de calitate Yas Beauty, iar instrumentarul trece printr-un proces strict de dezinfectare și sterilizare la temperaturi înalte.",
+  },
+];
 
+function SectiuneFaq() {
   return (
     <section id="intrebari" className="pb-14 sm:pb-20">
       <div className="mb-10">
         <p className="font-mono text-[11px] font-bold uppercase tracking-[0.25em] text-cobalt">
-          05 — Anonim
+          06 — FAQ
         </p>
         <h2 className="mt-2 font-display text-4xl uppercase leading-none tracking-tight sm:text-5xl">
-          Întrebări și sugestii
+          Întrebări frecvente
         </h2>
       </div>
 
-      <div className="border-4 border-ink bg-paper p-6 sm:p-8">
-        {trimis ? (
-          <div className="flex flex-col items-start gap-4">
-            <p className="font-display text-3xl uppercase leading-tight sm:text-4xl">
-              Mulțumesc, <span className="text-vermilion">am primit!</span>
-            </p>
-            <Button
-              type="button"
-              onClick={() => {
-                setMesaj("");
-                setTrimis(false);
-              }}
-              variant="outline"
-              className="rounded-none border-2 border-ink bg-cream px-5 py-2 font-mono text-[11px] font-bold uppercase tracking-widest shadow-[3px_3px_0_0_var(--color-ink)] transition-all hover:-translate-y-0.5 hover:bg-mustard active:translate-y-0 active:shadow-none"
-            >
-              Mai scrie ceva
-            </Button>
-          </div>
-        ) : (
-          <form
-            className="flex flex-col gap-4"
-            onSubmit={(e) => {
-              e.preventDefault();
-              // TODO: unde ajung mesajele anonime se stabilește mai târziu
-              if (mesaj.trim()) setTrimis(true);
-            }}
-          >
-            <label htmlFor="intrebare" className="sr-only">
-              Întrebarea sau sugestia ta
-            </label>
-            <textarea
-              id="intrebare"
-              value={mesaj}
-              onChange={(e) => setMesaj(e.target.value)}
-              rows={5}
-              maxLength={1000}
-              placeholder="Spune-mi anonim ce nelămuriri, sugestii sau curiozități ai..."
-              className="w-full border-2 border-ink bg-cream px-4 py-3 font-body text-sm outline-none transition-colors focus:bg-mustard/20"
-            />
-            <Button
-              type="submit"
-              disabled={!mesaj.trim()}
-              className="h-auto self-end rounded-none border-2 border-ink bg-cobalt px-6 py-4 font-mono text-xs font-bold uppercase tracking-widest text-cream shadow-[4px_4px_0_0_var(--color-ink)] transition-all hover:-translate-y-0.5 hover:bg-ink active:translate-y-0 active:shadow-none disabled:cursor-not-allowed disabled:opacity-50 disabled:shadow-none"
-            >
-              Trimite anonim
-            </Button>
-          </form>
-        )}
+      <div className="border-4 border-ink bg-paper">
+        {intrebariFrecvente.map(({ intrebare, raspuns }) => (
+          <details key={intrebare} className="group border-b-4 border-ink last:border-b-0">
+            <summary className="flex cursor-pointer list-none items-center justify-between gap-4 p-5 font-display text-lg uppercase leading-tight transition-colors hover:bg-mustard/30 sm:p-6 sm:text-2xl [&::-webkit-details-marker]:hidden">
+              {intrebare}
+              <span
+                aria-hidden="true"
+                className="grid size-8 shrink-0 place-items-center border-2 border-ink bg-cream font-mono text-base transition-transform group-open:rotate-45"
+              >
+                +
+              </span>
+            </summary>
+            <p className="px-5 pb-5 leading-relaxed text-ink/75 sm:px-6 sm:pb-6">{raspuns}</p>
+          </details>
+        ))}
       </div>
     </section>
   );
@@ -507,9 +519,9 @@ function Index() {
               </span>
             </h1>
             <p className="mt-6 max-w-[46ch] leading-relaxed text-ink/75">
-              Hello! Mă numesc Ioana și sunt studentă la Psihologie în Cluj-Napoca. Aici
-              îmbin pasiunea mea pentru manichiură cu fascinația pentru mintea umană. Așa
-              că te aștept la o „ședință de terapie” ;)
+              Hello! Mă numesc Ioana și sunt studentă la Psihologie în Cluj-Napoca. Aici îmbin
+              pasiunea mea pentru manichiură cu fascinația pentru mintea umană. Așa că te aștept la
+              o „ședință de terapie” ;)
             </p>
             <div className="mt-8 flex flex-wrap gap-4">
               <Link
@@ -519,7 +531,7 @@ function Index() {
                 Vezi galeria
               </Link>
               <a
-                href="#acreditare"
+                href="#recenzii"
                 className="border-2 border-ink bg-cream px-6 py-3 font-mono text-[11px] font-bold uppercase tracking-widest shadow-[4px_4px_0_0_var(--color-ink)] transition-all hover:-translate-y-0.5 hover:bg-mustard active:translate-y-0 active:shadow-none"
               >
                 De ce să ai încredere
@@ -527,7 +539,8 @@ function Index() {
             </div>
           </div>
 
-          <div className="relative col-span-12 md:col-span-5">
+          {/* Pe mobil hero-ul rămâne doar cu textul; poza și boxurile de mai jos apar de la md în sus */}
+          <div className="relative col-span-12 hidden md:col-span-5 md:block">
             <div
               aria-hidden="true"
               className="absolute -right-2 -top-2 h-full w-full rotate-2 border-4 border-ink bg-mustard"
@@ -544,13 +557,13 @@ function Index() {
             </span>
           </div>
 
-          <div className="col-span-6 border-4 border-ink bg-cobalt p-5 text-cream md:col-span-4">
+          <div className="col-span-6 hidden border-4 border-ink bg-cobalt p-5 text-cream md:col-span-4 md:block">
             {/* mt păstrează poziția textului de dinainte de ștergerea etichetei „Culori plate” */}
             <p className="mt-[23px] font-display text-2xl uppercase leading-none sm:text-3xl">
               Romanticising life starts with your nails
             </p>
           </div>
-          <div className="col-span-6 grid place-items-center border-4 border-ink bg-vermilion p-5 text-center text-cream md:col-span-3">
+          <div className="col-span-6 hidden place-items-center border-4 border-ink bg-vermilion p-5 text-center text-cream md:col-span-3 md:grid">
             <div>
               <p className="font-display text-4xl leading-none sm:text-5xl">1:1</p>
               <p className="mt-1 font-mono text-[10px] font-bold uppercase tracking-[0.2em]">
@@ -558,7 +571,7 @@ function Index() {
               </p>
             </div>
           </div>
-          <div className="col-span-12 border-4 border-ink bg-mustard p-5 md:col-span-5">
+          <div className="col-span-12 hidden border-4 border-ink bg-mustard p-5 md:col-span-5 md:block">
             <p className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-ink/70">
               Acreditată în domeniu
             </p>
@@ -568,13 +581,6 @@ function Index() {
           </div>
         </section>
       </main>
-
-      {/* BANDA */}
-      <div className="border-y-4 border-ink bg-ink py-3">
-        <p className="mx-auto max-w-6xl px-5 text-center font-display text-lg uppercase tracking-wide text-cream sm:px-8 sm:text-2xl">
-          Pops of color · Hand made · <span className="text-mustard">With love</span>
-        </p>
-      </div>
 
       <main className="mx-auto max-w-6xl px-5 sm:px-8">
         {/* INSPO */}
@@ -610,21 +616,66 @@ function Index() {
           </div>
         </section>
 
+        {/* RECENZII */}
+        <SectiuneRecenzii />
+
+        {/* LOCAȚIE + ACREDITARE — pe mobil locația vine prima, apoi poza */}
+        <section id="acreditare" className="grid grid-cols-12 gap-4 pb-14 sm:pb-20">
+          <figure className="col-span-12 flex min-h-64 flex-col border-4 border-ink bg-brown md:col-span-8">
+            <div className="grid flex-1 place-items-center p-7 text-center text-cream sm:p-10">
+              <div>
+                <p className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-cream/70">
+                  Locație
+                </p>
+                <p className="mt-3 font-display text-4xl uppercase leading-none sm:text-5xl">
+                  Nail station
+                </p>
+                <p className="mt-2 font-display text-2xl uppercase leading-none text-mustard sm:text-3xl">
+                  Coming soon
+                </p>
+              </div>
+            </div>
+            <figcaption className="border-t-4 border-ink bg-paper p-3 font-display text-base uppercase leading-tight tracking-tight md:text-xl">
+              Zona Iulius Mall
+            </figcaption>
+          </figure>
+
+          <figure className="col-span-12 flex flex-col border-4 border-ink bg-paper md:col-span-4">
+            {/* Încadrarea coboară 10px față de centru; pătrat pe desktop ca să păstreze înălțimea pozelor de dinainte */}
+            <img
+              src={diploma}
+              alt="Ioana ținând certificatul de manichiură"
+              loading="lazy"
+              className="aspect-[4/3] w-full border-b-4 border-ink object-cover object-[50%_calc(50%-10px)] md:aspect-square"
+            />
+            <figcaption className="flex items-center justify-between gap-3 p-3">
+              <span className="font-display text-base uppercase leading-tight tracking-tight md:text-xl">
+                Acreditare
+              </span>
+              {/* Tag-ul de Instagram, în stilul etichetei „Afiș nr. 07” din hero */}
+              <a
+                href={INSTAGRAM_URL}
+                target="_blank"
+                rel="noreferrer"
+                className="shrink-0 border-2 border-ink bg-cream px-3 py-1 font-display text-sm tracking-wide transition-colors hover:bg-mustard"
+              >
+                {INSTAGRAM_HANDLE}
+              </a>
+            </figcaption>
+          </figure>
+        </section>
+
         {/* PREȚURI */}
         <section id="preturi" className="pb-14 sm:pb-20">
           <div className="mb-10 flex flex-wrap items-start justify-between gap-4">
             <div>
               <p className="font-mono text-[11px] font-bold uppercase tracking-[0.25em] text-cobalt">
-                02 — Tarifar
+                03 — Tarifar
               </p>
               <h2 className="mt-2 font-display text-4xl uppercase tracking-tight sm:text-5xl">
                 Prețuri
               </h2>
             </div>
-            <p className="max-w-[36ch] font-mono text-xs leading-relaxed text-ink/60">
-              Tarife în lei, stabilite înainte de ședință, după o scurtă consultație pe Insta. Fără costuri ascunse. Plata se
-              efectuează la finalul programării.
-            </p>
           </div>
 
           <div className="mb-4 overflow-x-auto border-4 border-ink bg-paper">
@@ -742,52 +793,14 @@ function Index() {
           </div>
         </section>
 
-        {/* PROGRAMĂRI */}
+        {/* PROGRAMARE RAPIDĂ (N0–N2) */}
+        <CalendarProgramari />
+
+        {/* PROGRAMĂRI CU POZE (seturi complexe) */}
         <SectiuneProgramari />
 
-        {/* ACREDITARE */}
-        <section id="acreditare" className="pb-14 sm:pb-20">
-          <div className="mb-10">
-            <p className="font-mono text-[11px] font-bold uppercase tracking-[0.25em] text-vermilion">
-              04 — Acreditare
-            </p>
-            <h2 className="mt-2 max-w-[20ch] font-display text-4xl uppercase leading-none tracking-tight sm:text-5xl">
-              Acreditată în domeniu
-            </h2>
-          </div>
-
-          <div className="grid grid-cols-12 gap-4">
-            <div className="col-span-12 border-4 border-ink bg-mustard p-6 md:col-span-5">
-              <p className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-ink/60">
-                Curs
-              </p>
-              <p className="mt-2 leading-relaxed text-ink/80">
-                Sunt acreditată în manichiură și nail art, cu un curs de specializare și
-                practică continuă. Fiecare ședință respectă standarde stricte de igienă —
-                acreditarea e o dovadă, nu un detaliu de subsol.
-              </p>
-            </div>
-            <div className="col-span-12 border-4 border-ink bg-vermilion p-6 text-cream md:col-span-3">
-              <p className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-cream/70">
-                Certificare
-              </p>
-              <p className="mt-2 font-display text-2xl uppercase leading-tight">
-                Manichiură &amp; nail art
-              </p>
-            </div>
-            <div className="col-span-12 border-4 border-ink bg-cobalt p-6 text-cream md:col-span-4">
-              <p className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-cream/70">
-                Igienă
-              </p>
-              <p className="mt-2 font-display text-xl uppercase leading-tight">
-                Sterilizare la fiecare client
-              </p>
-            </div>
-          </div>
-        </section>
-
-        {/* ÎNTREBĂRI ȘI SUGESTII */}
-        <SectiuneIntrebari />
+        {/* ÎNTREBĂRI FRECVENTE */}
+        <SectiuneFaq />
       </main>
 
       {/* FOOTER */}
@@ -798,7 +811,10 @@ function Index() {
             <span className="text-cream/50">by Ioana</span>
           </p>
           <p className="font-mono text-[11px] font-bold uppercase tracking-[0.2em] text-cream/50">
-            <span className="font-display text-base font-normal normal-case tracking-wide">@ioana__iacob</span> · © 2026
+            <span className="font-display text-base font-normal normal-case tracking-wide">
+              {INSTAGRAM_HANDLE}
+            </span>{" "}
+            · © 2026
           </p>
         </div>
       </footer>

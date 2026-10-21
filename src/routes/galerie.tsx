@@ -6,12 +6,14 @@ import { OfertaPopup } from "@/components/oferta-popup";
 export const Route = createFileRoute("/galerie")({
   head: () => ({
     meta: [
-      { title: "Galerie — Mind & Mani by Ioana" },
+      { title: "Galerie manichiură Cluj — Mind & Mani by Ioana" },
       {
         name: "description",
-        content: "Manichiuri realizate de Ioana: galerie cu seturi făcute clientelor.",
+        content:
+          "Galerie cu manichiuri și unghii gel Cluj făcute de Ioana: construcții, french și nail art pictat manual, în zona Iulius Mall, Mărăști.",
       },
-      { property: "og:title", content: "Galerie — Mind & Mani by Ioana" },
+      { property: "og:title", content: "Galerie manichiură Cluj — Mind & Mani by Ioana" },
+      { property: "og:description", content: "Galerie cu manichiuri și unghii gel Cluj făcute de Ioana: construcții, french și nail art pictat manual, în zona Iulius Mall, Mărăști." },
     ],
   }),
   component: Galerie,
@@ -28,6 +30,18 @@ const PE_PRIMA_PAGINA = new Set([
   "linezz_nails.jpeg",
   "flower_lines_nails.jpeg",
   "flowers_nails.jpeg",
+  "poza_diploma_2.jpeg",
+  // Certificatul nu e o manichiură, nu are ce căuta în galerie
+  "poza_diploma.jpeg",
+  "rezistenta-4-saptamani-initial.jpeg",
+  "rezistenta-4-saptamani.jpeg",
+  "rezistenta-5-saptamani-intial.jpeg",
+  "rezistenta-5-saptamani.jpeg",
+  "rezistenta-5-saptamani-2-initial.jpeg",
+  "rezistenta-5-saptamani-2.jpeg",
+  "inspo-1-vama.jpeg",
+  "rezultat-1-vama.jpeg",
+  "inspo-2-fructe.jpeg",
 ]);
 
 const fisiere = import.meta.glob<string>("@/assets/Galerie Proprie/*.{jpeg,jpg,png,webp}", {

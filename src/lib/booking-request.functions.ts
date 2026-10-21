@@ -2,9 +2,6 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 
 // Pozele trec doar prin memorie: sunt atașate emailului și nu se salvează nicăieri pe server
-const RESEND_URL = "https://api.resend.com/emails";
-// Adresa de test Resend poate trimite doar către emailul contului, adică BOOKING_EMAIL_TO
-const FROM = "Mind & Mani <onboarding@resend.dev>";
 // ~512 KB per poză (în base64), deci maxim ~1,5 MB de poze pe email
 export const MAX_PHOTO_BASE64 = 700_000;
 // Număr românesc de 10 cifre: mobil (07) sau fix (02)
@@ -26,23 +23,9 @@ const requestSchema = z.object({
 
 type BookingRequest = z.infer<typeof requestSchema>;
 
-function escapeHtml(value: string) {
-  return value
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;");
-}
-
-// Doar numerele de mobil au WhatsApp; 07xxxxxxxx → wa.me/407xxxxxxxx
-function waLink(phone: string) {
-  return phone.startsWith("07") ? `https://wa.me/40${phone.slice(1)}` : null;
-}
-
-function buildHtml(data: BookingRequest) {
+function buildHtml(data: BookingRequest, escapeHtml: (value: string) => string) {
   const name = escapeHtml(data.name);
   const phone = escapeHtml(data.phone);
-  const wa = waLink(data.phone);
   const notes = data.notes ? escapeHtml(data.notes).replace(/\n/g, "<br>") : "";
   const photos = data.photos
     .map(
@@ -55,7 +38,6 @@ function buildHtml(data: BookingRequest) {
       <h2 style="margin:0 0 16px">Cerere nouă de programare 💅</h2>
       <p style="margin:0"><strong>Nume:</strong> ${name}</p>
       <p style="margin:0"><strong>Telefon:</strong> <a href="tel:${phone}">${phone}</a></p>
-      ${wa ? `<p style="margin:0"><a href="${wa}">Scrie-i pe WhatsApp</a></p>` : ""}
       <div style="height:16px"></div>
       ${notes ? `<p style="margin:0 0 16px"><strong>Note:</strong><br>${notes}</p>` : ""}
       ${photos ? `<p style="margin:0 0 8px"><strong>Inspirație:</strong></p>${photos}` : ""}
@@ -68,7 +50,6 @@ function buildText(data: BookingRequest) {
     "",
     `Nume: ${data.name}`,
     `Telefon: ${data.phone}`,
-    waLink(data.phone) ? `WhatsApp: ${waLink(data.phone)}` : "",
     data.notes ? `\nNote: ${data.notes}` : "",
     data.photos.length ? `\nPoze inspirație: ${data.photos.length} (atașate)` : "",
   ]
@@ -79,21 +60,18 @@ function buildText(data: BookingRequest) {
 export const sendBookingRequest = createServerFn({ method: "POST" })
   .inputValidator((data) => requestSchema.parse(data))
   .handler(async ({ data }) => {
-    const apiKey = process.env["RESEND_API_KEY"];
+    const { trimiteEmail, escapeHtml } = await import("./email.server");
     const to = process.env["BOOKING_EMAIL_TO"];
-    if (!apiKey || !to) {
+    if (!process.env["RESEND_API_KEY"] || !to) {
       console.error("RESEND_API_KEY sau BOOKING_EMAIL_TO lipsește din environment.");
       throw new Error("Trimiterea cererii nu este configurată încă.");
     }
 
-    const response = await fetch(RESEND_URL, {
-      method: "POST",
-      headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
-      body: JSON.stringify({
-        from: FROM,
-        to: [to],
+    try {
+      await trimiteEmail({
+        to,
         subject: `Cerere nouă: ${data.name}`,
-        html: buildHtml(data),
+        html: buildHtml(data, escapeHtml),
         text: buildText(data),
         attachments: data.photos.map((content, i) => ({
           filename: `inspiratie-${i + 1}.jpg`,
@@ -101,12 +79,8 @@ export const sendBookingRequest = createServerFn({ method: "POST" })
           content_type: "image/jpeg",
           content_id: `poza-${i + 1}`,
         })),
-      }),
-    });
-
-    if (!response.ok) {
-      const body = await response.text();
-      console.error(`Resend failed [${response.status}]: ${body.slice(0, 500)}`);
+      });
+    } catch {
       throw new Error("Nu am putut trimite cererea acum. Încearcă din nou.");
     }
 
