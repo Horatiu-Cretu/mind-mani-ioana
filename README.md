@@ -11,10 +11,9 @@ bun run dev                      # http://localhost:8080
 bun run test
 ```
 
-## Deploy (Cloudflare Workers)
+## Deploy (Vercel)
 
-```sh
-bun run deploy   # vite build + wrangler deploy
-```
+Fiecare push pe branch-ul conectat face deploy automat. `bun run build` scrie în `.vercel/output`
+(nitro, preset `vercel`). În Vercel: Framework Preset „Other”, fără override la Output Directory.
 
-Secretele de server se setează cu `bunx wrangler secret put NUME` (lista în `.env.example`).
+Variabilele de mediu (lista în `.env.example`) se adaugă în Vercel → Settings → Environment Variables.

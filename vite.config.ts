@@ -7,7 +7,7 @@ import { nitro } from "nitro/vite";
 import { fileURLToPath } from "node:url";
 
 export default defineConfig(({ command, mode }) => {
-  // În dev, funcțiile de server citesc secretele din .env.local (vezi .env.example); în producție vin din Cloudflare
+  // În dev, funcțiile de server citesc secretele din .env.local (vezi .env.example); în producție din env-ul Vercel
   if (command === "serve") Object.assign(process.env, loadEnv(mode, process.cwd(), ""));
   return {
     server: { host: "::", port: 8080 },
@@ -34,15 +34,9 @@ export default defineConfig(({ command, mode }) => {
           client: { files: ["**/server/**"], specifiers: ["server-only"] },
         },
       }),
-      // Nitro împachetează serverul pentru Cloudflare Workers doar la build; în dev rulează Vite
-      ...(command === "build"
-        ? [
-            nitro({
-              preset: "cloudflare-module",
-              cloudflare: { nodeCompat: true, deployConfig: true },
-            }),
-          ]
-        : []),
+      // Singurul loc unde e setat preset-ul: nitro scrie build-ul în .vercel/output (Build Output API).
+      // Doar la build; în dev rulează Vite
+      ...(command === "build" ? [nitro({ preset: "vercel" })] : []),
       viteReact(),
     ],
   };

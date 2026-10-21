@@ -5,7 +5,7 @@
 
 ## Done
 - [x] Programare rapidă (N0–N2) cu sloturi fixe din config: cererea ajunge pe email la Ioana, care confirmă telefonic; fără bază de date
-- [x] Scos Lovable și Supabase; hosting pe Cloudflare Workers
+- [x] Scos Lovable și Supabase; hosting pe Vercel (nitro preset `vercel`)
 - [x] Direcție aleasă: linocut poster + bento pop-art, contrast puternic, fundal crem
 - [x] Pagina index în română: hero bento, galerie 4 planșe, tarifar, acreditare, footer
 - [x] Instagram obligatoriu și telefon opțional în formularul de programare

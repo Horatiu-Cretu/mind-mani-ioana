@@ -1,7 +1,7 @@
 import { init } from "@amplitude/analytics-browser";
 
 // Public browser key (it ships to every visitor anyway), kept in code like GA_MEASUREMENT_ID
-// because .env.local is gitignored and never reaches the Lovable build.
+// so the build doesn't depend on an env var.
 const AMPLITUDE_API_KEY = "a4f7efe1e7b01190e20bb9adb9cb3ed8";
 
 declare global {

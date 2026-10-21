@@ -31,7 +31,7 @@ const GA_LOADER = `(function () {
   } catch (e) {}
 
   var host = location.hostname;
-  if (host === 'localhost' || host === '127.0.0.1' || /\\.workers\\.dev$|\\.pages\\.dev$/.test(host)) return;
+  if (host === 'localhost' || host === '127.0.0.1' || /\\.vercel\\.app$/.test(host)) return;
 
   var ua = navigator.userAgent || '';
   if (
