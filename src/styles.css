@@ -177,6 +177,29 @@
   }
 }
 
+/* Pașii programării intră ca niște slide-uri: din dreapta înainte, din stânga înapoi */
+@keyframes mm-slide-next {
+  from {
+    opacity: 0;
+    transform: translateX(32px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes mm-slide-prev {
+  from {
+    opacity: 0;
+    transform: translateX(-32px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
 @utility rise {
   animation: mm-rise 0.6s cubic-bezier(0.32, 0.72, 0, 1) both;
 }
@@ -187,6 +210,14 @@
 
 @utility bubble-pop {
   animation: mm-bubble-pop 6s cubic-bezier(0.32, 0.72, 0, 1) both;
+}
+
+@utility slide-next {
+  animation: mm-slide-next 0.35s cubic-bezier(0.32, 0.72, 0, 1) both;
+}
+
+@utility slide-prev {
+  animation: mm-slide-prev 0.35s cubic-bezier(0.32, 0.72, 0, 1) both;
 }
 
 @utility pop-reveal {
@@ -203,7 +234,9 @@
   }
 
   .cat-in,
-  .bubble-pop {
+  .bubble-pop,
+  .slide-next,
+  .slide-prev {
     animation: none;
   }
 }
