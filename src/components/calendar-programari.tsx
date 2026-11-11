@@ -348,7 +348,7 @@ export function CalendarProgramari() {
                   </p>
                   {acum && zile.length === 0 ? (
                     <p className="text-ink/75">
-                      Momentan nu mai sunt sloturi libere în următoarele 4 săptămâni. Scrie-mi prin
+                      Momentan nu mai sunt sloturi libere în următoarele săptămâni. Scrie-mi prin
                       formularul cu poze.
                     </p>
                   ) : (

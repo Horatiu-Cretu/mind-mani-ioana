@@ -5,7 +5,6 @@ import { SEMIPERMANENT } from "@/lib/preturi";
 
 const ZILE: ZiSaptamana[] = ["duminica", "luni", "marti", "miercuri", "joi", "vineri", "sambata"];
 const ORA_MS = 60 * 60_000;
-const ZI_MS = 24 * ORA_MS;
 
 // Un slot e identificat prin data și ora locală: „2026-10-26T17:00”
 export const SLOT_PATTERN = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/;
@@ -96,14 +95,13 @@ function construiesteSlot(data: string, ora: string, durata: number): Slot {
   };
 }
 
-// Toate sloturile care pot fi rezervate acum: după preaviz, în fereastra de 4 săptămâni, în afara zilelor blocate.
+// Toate sloturile care pot fi rezervate acum: după preaviz, în fereastra de `maxZileAvans` zile, în afara zilelor blocate.
 // Un serviciu mai scurt decât blocul (semipermanentul) împarte blocul în mai multe intervale.
 export function sloturiDisponibile(
   acum = new Date(),
   durata: number = PROGRAMARI.durataSlotMinute,
 ): Slot[] {
   const primul = acum.getTime() + PROGRAMARI.preavizMinimOre * ORA_MS;
-  const ultimul = acum.getTime() + PROGRAMARI.maxZileAvans * ZI_MS;
   const azi = dataLocala(acum);
   const rezultat: Slot[] = [];
   for (let i = 0; i <= PROGRAMARI.maxZileAvans; i++) {
@@ -114,8 +112,7 @@ export function sloturiDisponibile(
       for (let m = minute(inceputBloc); m + durata <= sfarsitBloc; m += durata) {
         if (m + durata > minute(PROGRAMARI.sfarsitMaxim)) continue;
         const slot = construiesteSlot(data, oraDinMinute(m), durata);
-        const t = slot.inceput.getTime();
-        if (t >= primul && t <= ultimul) rezultat.push(slot);
+        if (slot.inceput.getTime() >= primul) rezultat.push(slot);
       }
     }
   }

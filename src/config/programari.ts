@@ -12,7 +12,8 @@ export const PROGRAMARI = {
   // Niciun slot nu are voie să se termine după ora asta
   sfarsitMaxim: "21:00",
   preavizMinimOre: 12,
-  maxZileAvans: 28,
+  // Câte zile calendaristice în avans se poate rezerva, socotite de azi (ultima zi e inclusă întreagă)
+  maxZileAvans: 90,
 
   // Ora de început a fiecărui slot
   sloturi: {
