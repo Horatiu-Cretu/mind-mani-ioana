@@ -32,23 +32,31 @@ export const niveluri: {
     nivel: "N3",
     nume: "Spice me up",
     descriere: "un model complex/3D pe 2 unghiuțe",
-    preturi: [null, 180, 190, 210, 250],
+    preturi: [100, 180, 190, 210, 250],
   },
   {
     nivel: "N4",
     nume: "Wild'n out",
     descriere: "go crazy! Strasuri, culori, modele 3D (incluse până la 4) și nu numai",
-    preturi: [null, 200, 210, 230, 260],
+    preturi: [110, 200, 210, 230, 260],
   },
 ];
 
-// Programarea rapidă din calendar e doar pentru modelele simple; restul trec prin formularul cu poze
-export const NIVELURI_RAPIDE = ["N0", "N1", "N2"] as const;
+// Programarea rapidă din calendar: N0–N2 pe orice lungime, N3–N4 doar semipermanent;
+// restul combinațiilor (modele complexe pe extensii) trec prin formularul cu poze
+export const NIVELURI_RAPIDE = ["N0", "N1", "N2", "N3", "N4"] as const;
 export type NivelRapid = (typeof NIVELURI_RAPIDE)[number];
+const NIVELURI_DOAR_SEMIPERMANENT = ["N3", "N4"];
 
 export function pretServiciu(nivel: string, lungime: string) {
   const i = lungimi.indexOf(lungime);
   return niveluri.find((n) => n.nivel === nivel)?.preturi[i] ?? null;
+}
+
+// Prețul pentru programarea rapidă; null = combinația nu se poate rezerva direct din calendar
+export function pretRapid(nivel: string, lungime: string) {
+  if (NIVELURI_DOAR_SEMIPERMANENT.includes(nivel) && lungime !== SEMIPERMANENT) return null;
+  return pretServiciu(nivel, lungime);
 }
 
 export function numeServiciu(nivel: string, lungime: string) {

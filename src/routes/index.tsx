@@ -1,7 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { SiteHeader } from "@/components/site-header";
 import { PisicaMesaj, PisicaPopup } from "@/components/pisica";
-import { OfertaPopup } from "@/components/oferta-popup";
 import { CalendarProgramari } from "@/components/calendar-programari";
 import { SectiuneRecenzii } from "@/components/sectiune-recenzii";
 import { INSTAGRAM_HANDLE, INSTAGRAM_URL } from "@/lib/contact";
@@ -585,7 +584,7 @@ function Index() {
       <main className="mx-auto max-w-6xl px-5 sm:px-8">
         {/* INSPO */}
         <section id="inspo" className="py-14 sm:py-20">
-          <PisicaPopup deasupra={<OfertaPopup />} />
+          <PisicaPopup />
           <div className="mb-10 flex flex-wrap items-end justify-between gap-4">
             <div>
               <p className="font-mono text-[11px] font-bold uppercase tracking-[0.25em] text-vermilion">
@@ -793,7 +792,7 @@ function Index() {
           </div>
         </section>
 
-        {/* PROGRAMARE RAPIDĂ (N0–N2) */}
+        {/* PROGRAMARE RAPIDĂ (N0–N2, plus N3–N4 semipermanent) */}
         <CalendarProgramari />
 
         {/* PROGRAMĂRI CU POZE (seturi complexe) */}

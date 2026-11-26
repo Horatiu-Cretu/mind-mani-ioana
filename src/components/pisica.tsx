@@ -114,7 +114,7 @@ const CHEIE_ASCUNSA = "pisica-ascunsa";
 // mesajeExtra se adaugă la cele comune doar pe pagina care le trimite.
 // Niciun mesaj nu se repetă până nu au apărut toate, nici când vizitatorul schimbă pagina.
 // X-ul o ascunde într-o lăbuță; un click pe lăbuță o aduce înapoi.
-// deasupra se pune peste pisică (sau lăbuță), în același colț (ex. tag-ul cu reducerea).
+// deasupra se pune peste pisică (sau lăbuță), în același colț (ex. un tag cu o ofertă).
 export function PisicaPopup({
   mesajeExtra = [],
   deasupra,

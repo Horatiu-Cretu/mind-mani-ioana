@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { track } from "@amplitude/analytics-browser";
 import { PHONE_PATTERN } from "@/lib/booking-request.functions";
 import { trimiteProgramare } from "@/lib/programare.functions";
-import { lungimi, niveluri, NIVELURI_RAPIDE, pretServiciu, type NivelRapid } from "@/lib/preturi";
+import { lungimi, niveluri, NIVELURI_RAPIDE, pretRapid, type NivelRapid } from "@/lib/preturi";
 import {
   durataServiciu,
   formateazaZi,
@@ -120,7 +120,7 @@ export function CalendarProgramari() {
     return () => observer.disconnect();
   }, []);
 
-  const pret = nivel && lungime ? pretServiciu(nivel, lungime) : null;
+  const pret = nivel && lungime ? pretRapid(nivel, lungime) : null;
   const telefonValid = PHONE_PATTERN.test(telefon);
   const poateTrimite =
     pret !== null && slot !== null && nume.trim().length >= 2 && telefonValid && !sending;
@@ -155,11 +155,11 @@ export function CalendarProgramari() {
 
       <div className="mb-4 border-4 border-ink bg-mustard p-5 sm:p-6">
         <p className="font-display text-xl uppercase leading-tight sm:text-2xl">
-          Doar pentru modele simple (N0–N2)
+          Modele N0–N2 sau semipermanent N3–N4
         </p>
         <p className="mt-2 leading-relaxed text-ink/80">
-          Vrei 3D, multe strasuri sau un model complex? Trimite-mi inspirația prin formularul cu
-          poze și stabilim împreună.
+          Vrei 3D, multe strasuri sau un model complex pe extensii? Trimite-mi inspirația prin
+          formularul cu poze și stabilim împreună.
         </p>
         <a
           href="#programari"
@@ -272,13 +272,21 @@ export function CalendarProgramari() {
                 <>
                   <div className="grid gap-2 sm:grid-cols-3">
                     {nivelurileRapide.map((n) => {
-                      const minim = Math.min(...n.preturi.filter((p): p is number => p !== null));
+                      const minim = Math.min(
+                        ...lungimi
+                          .map((l) => pretRapid(n.nivel, l))
+                          .filter((p): p is number => p !== null),
+                      );
                       return (
                         <button
                           key={n.nivel}
                           type="button"
                           aria-pressed={nivel === n.nivel}
-                          onClick={() => setNivel(n.nivel as NivelRapid)}
+                          onClick={() => {
+                            setNivel(n.nivel as NivelRapid);
+                            // N3–N4 sunt doar semipermanent: o lungime aleasă înainte poate deveni indisponibilă
+                            if (lungime && pretRapid(n.nivel, lungime) === null) setLungime(null);
+                          }}
                           className={`${optiuneCls(nivel === n.nivel)} px-3 py-2 text-left sm:p-3`}
                         >
                           {/* Prețul stă lângă nume, ca tot pasul să încapă pe ecranul telefonului */}
@@ -300,7 +308,7 @@ export function CalendarProgramari() {
                   {/* „Semipermanent” e lung: pe telefon ocupă un rând întreg, iar 5 coloane încap abia pe ecrane mari */}
                   <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
                     {lungimi.map((l) => {
-                      const p = nivel ? pretServiciu(nivel, l) : null;
+                      const p = nivel ? pretRapid(nivel, l) : null;
                       return (
                         <button
                           key={l}

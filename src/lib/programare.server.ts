@@ -1,6 +1,6 @@
 import { emailIoana, escapeHtml, trimiteEmail } from "./email.server";
 import { durataServiciu, formateazaZi, gasesteSlot } from "./sloturi";
-import { numeServiciu, pretServiciu } from "./preturi";
+import { numeServiciu, pretRapid } from "./preturi";
 
 // Programarea rapidă fără bază de date: cererea ajunge pe email la Ioana, care o sună sau îi scrie
 // clientei ca să confirme. Nimic din datele clientei nu se salvează pe server.
@@ -21,7 +21,7 @@ export async function trimiteCerere(date: DateProgramare, observatii: string | u
   // Reverificat pe server: slotul trebuie să fie încă în program, după preaviz și în fereastra de rezervare
   const slot = gasesteSlot(date.slot, durataServiciu(date.lungime));
   if (!slot) return { ok: false as const, motiv: "slot" as const };
-  const pret = pretServiciu(date.nivel, date.lungime);
+  const pret = pretRapid(date.nivel, date.lungime);
   if (pret === null) throw new Error("Serviciul ales nu este disponibil.");
 
   const zi = formateazaZi(slot.data);

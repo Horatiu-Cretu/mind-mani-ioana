@@ -1,7 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { SiteHeader } from "@/components/site-header";
 import { PisicaPopup } from "@/components/pisica";
-import { OfertaPopup } from "@/components/oferta-popup";
 
 export const Route = createFileRoute("/galerie")({
   head: () => ({
@@ -99,7 +98,7 @@ function Galerie() {
   return (
     <div className="min-h-screen bg-cream font-body text-ink antialiased">
       <SiteHeader />
-      <PisicaPopup mesajeExtra={["The doomscrolling you'll love"]} deasupra={<OfertaPopup />} />
+      <PisicaPopup mesajeExtra={["The doomscrolling you'll love"]} />
 
       <main className="mx-auto max-w-6xl px-5 py-14 sm:px-8 sm:py-20">
         <div className="mb-10 flex flex-wrap items-end justify-between gap-4">
