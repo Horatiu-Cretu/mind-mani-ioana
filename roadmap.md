@@ -2,12 +2,12 @@
 
 ## Open
 - [ ] Rezumat dimineața, ca notificare
-- [ ] Programul săptămânal editabil din aplicație
 - [ ] Datele firmei în nota de confidențialitate (`OPERATOR_DATE` din src/lib/contact.ts)
 
 ( duratele diferite pe servicii și mesajele finale ale pisicii vor fi oferite ulterior)
 
 ## Done
+- [x] „Orele mele”: programul se schimbă din aplicație, cu drag and drop, în fiecare săptămână sau doar în una
 - [x] Notificări push în aplicația Ioanei la fiecare programare sau cerere
 - [x] Bază de date Neon, rezervări fără suprapuneri, aplicația Ioanei la /admin, notă de confidențialitate și banner de cookies
 - [x] Programare rapidă (N0–N2) cu sloturi fixe din config: cererea ajunge pe email la Ioana, care confirmă telefonic; fără bază de date

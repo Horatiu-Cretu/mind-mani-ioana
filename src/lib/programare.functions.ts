@@ -29,7 +29,7 @@ export const trimiteProgramare = createServerFn({ method: "POST" })
     return rezervaRapid({ nume, telefon, nivel, lungime, slot }, observatii || undefined);
   });
 
-export const iaOcupate = createServerFn({ method: "GET" }).handler(async () => {
-  const { intervaleOcupate } = await import("./programare.server");
-  return intervaleOcupate();
+export const iaDisponibilitate = createServerFn({ method: "GET" }).handler(async () => {
+  const { disponibilitate } = await import("./programare.server");
+  return disponibilitate();
 });

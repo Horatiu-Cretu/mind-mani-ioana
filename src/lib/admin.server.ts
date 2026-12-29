@@ -1,5 +1,6 @@
 import { baza, esteSuprapunere } from "./db.server";
 import { blocheazaCalendarul, expiraCereri, stergeDateVechi } from "./programare.server";
+import { citesteProgram } from "./program.server";
 import { adaugaZile, momentLocal } from "./sloturi";
 
 export type Status = "in_asteptare" | "confirmata" | "refuzata" | "anulata" | "expirata";
@@ -48,7 +49,8 @@ export async function agenda(de: string, pana: string) {
     momentLocal(de, "00:00").toISOString(),
     momentLocal(adaugaZile(pana, 1), "00:00").toISOString(),
   ];
-  const [programari, cereri, blocari] = await Promise.all([
+  const [program, programari, cereri, blocari] = await Promise.all([
+    citesteProgram(b),
     b.query<RandProgramare>(
       `select ${COLOANE} from programari
        where status in ('confirmata','in_asteptare') and inceput < $2 and sfarsit > $1
@@ -68,6 +70,7 @@ export async function agenda(de: string, pana: string) {
     ),
   ]);
   return {
+    program,
     programari: programari.rows.map(spreClient),
     cereri: cereri.rows.map(spreClient),
     blocari: blocari.rows.map((r): Blocare => ({

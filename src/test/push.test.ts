@@ -7,6 +7,7 @@ import * as webpush from "web-push";
 import { baza } from "@/lib/db.server";
 import { aboneaza, cheiePublica, esteServiciuPush, notifica } from "@/lib/push.server";
 import { cereCuPoze, rezervaRapid } from "@/lib/programare.server";
+import { PROGRAM } from "./program-de-test";
 import { sloturiDisponibile } from "@/lib/sloturi";
 
 const E1 = "https://web.push.apple.com/a";
@@ -35,6 +36,7 @@ beforeEach(async () => {
   trimite.mockResolvedValue({ statusCode: 201, body: "", headers: {} });
   const b = await baza();
   await b.query("delete from programari");
+  await b.query("delete from blocari");
   await b.query("delete from sesiuni");
   await b.query(
     "insert into sesiuni (token_hash, expira_la) values ('s1', now() + interval '1 day'), ('s2', now() + interval '1 day')",
@@ -45,7 +47,7 @@ beforeEach(async () => {
 
 describe("notificări", () => {
   it("pleacă la fiecare programare de pe site, pe toate telefoanele", async () => {
-    const [a, b] = sloturiDisponibile(new Date());
+    const [a, b] = sloturiDisponibile(PROGRAM, new Date());
     const date = { nume: "Ana", telefon: "0700000001", nivel: "N0", lungime: "Scurt" };
     await rezervaRapid({ ...date, slot: a!.id }, undefined);
     expect(trimite).toHaveBeenCalledTimes(2);
@@ -63,7 +65,7 @@ describe("notificări", () => {
   it("uită telefoanele dezabonate, iar o eroare nu strică programarea", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     trimite.mockRejectedValueOnce({ statusCode: 410 }).mockRejectedValueOnce({ statusCode: 500 });
-    const slot = sloturiDisponibile(new Date())[0]!.id;
+    const slot = sloturiDisponibile(PROGRAM, new Date())[0]!.id;
     const date = { nume: "Ana", telefon: "0700000001", nivel: "N0", lungime: "Scurt", slot };
     expect(await rezervaRapid(date, undefined)).toEqual({ ok: true });
     expect(await abonati()).toBe(1);

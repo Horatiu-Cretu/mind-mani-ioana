@@ -47,7 +47,7 @@ function ramas(pana: string) {
   return minute >= 60 ? `${Math.floor(minute / 60)} h` : `${minute} min`;
 }
 
-export function Agenda({ iesit }: { iesit: () => void }) {
+export function Agenda({ iesit, orele }: { iesit: () => void; orele: () => void }) {
   const azi = dataLocala(new Date());
   const [data, setData] = useState(azi);
   const [vedere, setVedere] = useState<"zi" | "saptamana">("zi");
@@ -99,7 +99,23 @@ export function Agenda({ iesit }: { iesit: () => void }) {
       inceput: Date.parse(x.inceput),
       sfarsit: Date.parse(x.sfarsit),
     }));
-    return sloturiDisponibile(new Date(), PROGRAMARI.durataSlotMinute, ocupate);
+    const acum = new Date();
+    const lungi = sloturiDisponibile(
+      agenda.program,
+      acum,
+      PROGRAMARI.durataSlotMinute,
+      ocupate,
+    ).map((s) => ({ ...s, durata: PROGRAMARI.durataSlotMinute }));
+    // Ce rămâne liber, dar prea scurt pentru 3 ore, e bun doar de semipermanent
+    const deja = lungi.map((s) => ({
+      inceput: s.inceput.getTime(),
+      sfarsit: s.inceput.getTime() + s.durata * 60_000,
+    }));
+    const scurte = sloturiDisponibile(agenda.program, acum, PROGRAMARI.durataSemipermanentMinute, [
+      ...ocupate,
+      ...deja,
+    ]).map((s) => ({ ...s, durata: PROGRAMARI.durataSemipermanentMinute }));
+    return [...lungi, ...scurte];
   }, [agenda]);
 
   const reincarca = () => client.invalidateQueries({ queryKey: ["agenda"] });
@@ -346,7 +362,7 @@ export function Agenda({ iesit }: { iesit: () => void }) {
                                   prefill: {
                                     data: x.s.data,
                                     ora: x.s.ora,
-                                    durata: PROGRAMARI.durataSlotMinute,
+                                    durata: x.s.durata,
                                   },
                                 })
                               }
@@ -390,17 +406,20 @@ export function Agenda({ iesit }: { iesit: () => void }) {
       </main>
 
       <div className="fixed inset-x-0 bottom-0 z-30 border-t-4 border-ink bg-paper pb-[env(safe-area-inset-bottom)]">
-        <div className="mx-auto grid max-w-3xl grid-cols-[auto_1fr] gap-3 p-3">
-          <button
-            type="button"
-            className={butonCls}
-            onClick={() => setDeschis({ tip: "blocheaza" })}
-          >
-            Blochează timp
+        <div className="mx-auto grid max-w-3xl grid-cols-[auto_auto_1fr] gap-2 p-3">
+          <button type="button" className={`${butonCls} px-3`} onClick={orele}>
+            Orele mele
           </button>
           <button
             type="button"
-            className={butonTareCls}
+            className={`${butonCls} px-3`}
+            onClick={() => setDeschis({ tip: "blocheaza" })}
+          >
+            Blochează
+          </button>
+          <button
+            type="button"
+            className={`${butonTareCls} px-2`}
             onClick={() => setDeschis({ tip: "adauga", prefill: { data } })}
           >
             + Programare
@@ -509,7 +528,7 @@ function RandProgramare({ p, apasa }: { p: Programare; apasa: () => void }) {
   );
 }
 
-function RandLiber({ s, apasa }: { s: Slot; apasa: () => void }) {
+function RandLiber({ s, apasa }: { s: Slot & { durata: number }; apasa: () => void }) {
   return (
     <button
       type="button"
@@ -519,7 +538,10 @@ function RandLiber({ s, apasa }: { s: Slot; apasa: () => void }) {
       <span className="w-24 shrink-0">
         {s.ora}–{s.sfarsit}
       </span>
-      <span>Liber pe site</span>
+      <span>
+        Liber pe site
+        {s.durata < PROGRAMARI.durataSlotMinute && ", doar semipermanent"}
+      </span>
     </button>
   );
 }

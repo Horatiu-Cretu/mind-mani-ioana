@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { iaOcupate } from "@/lib/programare.functions";
+import { iaDisponibilitate } from "@/lib/programare.functions";
 import { formateazaZi, sloturiDisponibile, type Slot } from "@/lib/sloturi";
 
 const zileScurt = new Intl.DateTimeFormat("ro-RO", { weekday: "short", timeZone: "UTC" });
@@ -18,22 +18,25 @@ export function useSloturi(durata: number) {
   // Sloturile depind de ora curentă, deci se calculează doar în browser (fără nepotrivire la SSR)
   const [acum, setAcum] = useState<Date | null>(null);
   useEffect(() => setAcum(new Date()), []);
-  const ocupate = useQuery({
-    queryKey: ["ocupate"],
-    queryFn: () => iaOcupate(),
+  const orar = useQuery({
+    queryKey: ["disponibilitate"],
+    queryFn: () => iaDisponibilitate(),
     enabled: acum !== null,
     staleTime: 30_000,
   });
   const sloturi = useMemo(
-    () => (acum && ocupate.data ? sloturiDisponibile(acum, durata, ocupate.data) : null),
-    [acum, durata, ocupate.data],
+    () =>
+      acum && orar.data
+        ? sloturiDisponibile(orar.data.program, acum, durata, orar.data.ocupate)
+        : null,
+    [acum, durata, orar.data],
   );
   return {
     sloturi,
-    eroare: ocupate.isError,
+    eroare: orar.isError,
     reincarca: () => {
       setAcum(new Date());
-      void ocupate.refetch();
+      void orar.refetch();
     },
   };
 }

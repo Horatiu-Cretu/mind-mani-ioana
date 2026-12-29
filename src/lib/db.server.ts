@@ -100,6 +100,27 @@ const MIGRARI: string[] = [
     creat_la timestamptz not null default now()
   );
   `,
+  // Programul Ioanei, mutat din cod: „z0” (duminică) … „z6” (sâmbătă) sau o dată anume, AAAA-LL-ZZ
+  `
+  create table program (
+    cheie text primary key check (cheie ~ '^(z[0-6]|[0-9]{4}-[0-9]{2}-[0-9]{2})$'),
+    blocuri jsonb not null,
+    actualizat_la timestamptz not null default now()
+  );
+  insert into program (cheie, blocuri) values
+    ('z0', '[{"de":720,"pana":900}]'),
+    ('z1', '[{"de":1020,"pana":1200}]'),
+    ('z2', '[{"de":540,"pana":720},{"de":720,"pana":900}]'),
+    ('z3', '[{"de":900,"pana":1080},{"de":1080,"pana":1260}]'),
+    ('z4', '[{"de":660,"pana":840}]'),
+    ('z5', '[]'),
+    ('z6', '[{"de":600,"pana":780},{"de":840,"pana":1020}]');
+  insert into blocari (inceput, sfarsit, motiv) values (
+    '2026-12-24 00:00'::timestamp at time zone 'Europe/Bucharest',
+    '2027-01-03 00:00'::timestamp at time zone 'Europe/Bucharest',
+    'Sărbători'
+  );
+  `,
 ];
 
 async function migreaza(baza: Baza) {

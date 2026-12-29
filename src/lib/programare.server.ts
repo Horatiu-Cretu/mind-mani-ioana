@@ -1,5 +1,6 @@
 import { PROGRAMARI } from "@/config/programari";
 import { baza, esteSuprapunere, type Executor } from "./db.server";
+import { citesteProgram } from "./program.server";
 import { emailIoana, escapeHtml, trimiteEmail, type Email } from "./email.server";
 import { notifica } from "./push.server";
 import { numeServiciu, pretRapid } from "./preturi";
@@ -71,9 +72,11 @@ export async function citesteOcupate(tx: Executor): Promise<Interval[]> {
   }));
 }
 
-// Pentru calendarul public: doar intervale, nicio dată despre cliente
-export async function intervaleOcupate() {
-  return citesteOcupate(await baza());
+// Pentru calendarul public: programul și intervalele ocupate, nicio dată despre cliente
+export async function disponibilitate() {
+  const b = await baza();
+  const [program, ocupate] = await Promise.all([citesteProgram(b), citesteOcupate(b)]);
+  return { program, ocupate };
 }
 
 type DeSalvat = {
@@ -95,7 +98,13 @@ async function rezerva(d: DeSalvat): Promise<{ ok: true; id: string; slot: Slot 
       await stergeDateVechi(tx);
       const acum = new Date();
       // Reverificat pe server: ora e în program, după preaviz, și nu a luat-o altcineva între timp
-      const slot = gasesteSlot(d.slotId, d.durata, acum, await citesteOcupate(tx));
+      const slot = gasesteSlot(
+        await citesteProgram(tx),
+        d.slotId,
+        d.durata,
+        acum,
+        await citesteOcupate(tx),
+      );
       if (!slot) return { ok: false, motiv: "slot" } as const;
 
       const { rows } = await tx.query<{ pe_telefon: number; pe_ora: number }>(

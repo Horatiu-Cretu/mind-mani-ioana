@@ -1,6 +1,8 @@
+import { useCallback, useState } from "react";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { Agenda } from "@/components/admin/agenda";
 import { Intrare } from "@/components/admin/intrare";
+import { OreleMele } from "@/components/admin/orele-mele";
 import { sesiune } from "@/lib/admin.functions";
 
 // Aplicația Ioanei. Pagina în sine nu conține date: fiecare cerere verifică sesiunea pe server.
@@ -23,6 +25,12 @@ export const Route = createFileRoute("/admin")({
 function Admin() {
   const { intrata } = Route.useLoaderData();
   const router = useRouter();
-  const reincarca = () => void router.invalidate();
-  return intrata ? <Agenda iesit={reincarca} /> : <Intrare gata={reincarca} />;
+  const [ecran, setEcran] = useState<"agenda" | "orele">("agenda");
+  const reincarca = useCallback(() => void router.invalidate(), [router]);
+  if (!intrata) return <Intrare gata={reincarca} />;
+  return ecran === "orele" ? (
+    <OreleMele inapoi={() => setEcran("agenda")} iesit={reincarca} />
+  ) : (
+    <Agenda iesit={reincarca} orele={() => setEcran("orele")} />
+  );
 }

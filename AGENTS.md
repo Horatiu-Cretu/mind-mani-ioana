@@ -8,7 +8,8 @@
 
 ## Booking
 - Hosting target for the booking calendar is Vercel. No Turnstile (removed; a captcha may come later), no cron: expired holds and old data are cleaned up inside normal requests.
-- Weekly hours: src/config/programari.ts is the single source of truth (start times, blocked dates, notice, booking window, hold expiry, limits, data retention). The calendar UI and the server re-check both read it through src/lib/sloturi.ts, in Europe/Bucharest time. Occupied intervals (bookings + time Ioana blocks in the app) come from the database.
+- Working hours live in the database (`program` table: `z0` Sunday … `z6` Saturday, or a date that replaces that day), edited by Ioana in "Orele mele" (src/components/admin/orele-mele.tsx). Never put hours back in code. src/config/programari.ts holds only the rules: durations, notice, booking window, hold expiry, limits, data retention. The public calendar and the server re-check both go through `sloturiDisponibile` in src/lib/sloturi.ts, in Europe/Bucharest time.
+- In the hours editor nothing above the grid may change height during a drag: the slot would land at another time.
 - Quick form = confirmed instantly. Photo form = `in_asteptare`, holds the slot for 24h or until 3h before the start, whichever is first; photos are only emailed, never stored.
 - Overlaps are refused by the `programari_fara_suprapuneri` exclusion constraint. Never remove it; app-level checks are only for nicer messages.
 - Prices: src/lib/preturi.ts is the single source for the price table, the calendar and the admin form.

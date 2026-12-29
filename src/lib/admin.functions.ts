@@ -95,6 +95,48 @@ export const stergeBlocare = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
+// „Orele mele”: null pe o dată înseamnă „revino la programul obișnuit al zilei”
+const BLOCURI = z
+  .array(
+    z.object({
+      de: z.number().int().min(0),
+      pana: z
+        .number()
+        .int()
+        .max(24 * 60),
+    }),
+  )
+  .max(12);
+
+export const iaProgram = createServerFn({ method: "GET" }).handler(async () => {
+  await protejat();
+  const [{ baza }, { citesteProgram }] = await Promise.all([
+    import("./db.server"),
+    import("./program.server"),
+  ]);
+  return citesteProgram(await baza());
+});
+
+export const salveazaOrele = createServerFn({ method: "POST" })
+  .inputValidator((d) =>
+    z
+      .array(
+        z.object({
+          cheie: z.string().regex(/^(z[0-6]|\d{4}-\d{2}-\d{2})$/),
+          blocuri: BLOCURI.nullable(),
+        }),
+      )
+      .min(1)
+      .max(120)
+      .parse(d),
+  )
+  .handler(async ({ data }) => {
+    await protejat();
+    const { salveazaProgram } = await import("./program.server");
+    await salveazaProgram(data);
+    return { ok: true };
+  });
+
 async function protejatPush() {
   const { cereAdmin } = await import("./autentificare.server");
   const sesiune = await cereAdmin();

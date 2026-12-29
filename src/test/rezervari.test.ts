@@ -3,14 +3,18 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { PROGRAMARI } from "@/config/programari";
 import { agenda, blocheaza, salveaza, schimbaStatus } from "@/lib/admin.server";
 import { baza } from "@/lib/db.server";
-import { cereCuPoze, intervaleOcupate, rezervaRapid } from "@/lib/programare.server";
+import { cereCuPoze, disponibilitate, rezervaRapid } from "@/lib/programare.server";
+import { salveazaProgram } from "@/lib/program.server";
+import { PROGRAM } from "./program-de-test";
 import { expirareCerere, momentLocal, sloturiDisponibile } from "@/lib/sloturi";
+
+const intervaleOcupate = async () => (await disponibilitate()).ocupate;
 
 // Implicit rulează pe baza locală (în memorie). Pentru un Postgres adevărat:
 // TEST_DATABASE_URL=postgres://... npm test — golește tabelele din baza respectivă!
 const fetchMock = vi.fn(async (_url: string, _init: RequestInit) => new Response('{"id":"e1"}'));
 const slotLiber = (i = 0, durata = 180) => {
-  const s = sloturiDisponibile(new Date(), durata)[i];
+  const s = sloturiDisponibile(PROGRAM, new Date(), durata)[i];
   if (!s) throw new Error("fără sloturi");
   return s;
 };
@@ -40,7 +44,9 @@ describe("rezervarea rapidă", () => {
     const { programari } = await agenda(s.data, s.data);
     expect(programari[0]).toMatchObject({ status: "confirmata", sursa: "rapid", pret: 150 });
     const ocupate = await intervaleOcupate();
-    expect(sloturiDisponibile(new Date(), 180, ocupate).some((x) => x.id === s.id)).toBe(false);
+    expect(sloturiDisponibile(PROGRAM, new Date(), 180, ocupate).some((x) => x.id === s.id)).toBe(
+      false,
+    );
     expect(await rapid(s.id, "0700000009")).toEqual({ ok: false, motiv: "slot" });
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
@@ -112,6 +118,43 @@ describe("cererea cu poze", () => {
   });
 });
 
+describe("Orele mele", () => {
+  afterEach(async () => {
+    await (await baza()).query("delete from program where cheie not like 'z%'");
+    await salveazaProgram(PROGRAM.saptamanal.map((blocuri, i) => ({ cheie: `z${i}`, blocuri })));
+  });
+
+  it("baza pornește cu exact programul care era în cod", async () => {
+    expect((await disponibilitate()).program).toEqual(PROGRAM);
+  });
+
+  it("un slot șters nu mai poate fi rezervat, iar unul adăugat da", async () => {
+    // Nu primul slot: la 08:00 în ziua lui s-ar putea să fi trecut deja preavizul
+    const s = slotLiber(6);
+    await salveazaProgram([{ cheie: s.data, blocuri: [{ de: 480, pana: 570 }] }]);
+    expect(await rapid(s.id)).toEqual({ ok: false, motiv: "slot" });
+    expect((await rapid(`${s.data}T08:00`, "0700000001", "Semipermanent")).ok).toBe(true);
+    // Revenirea la programul obișnuit aduce slotul înapoi
+    await salveazaProgram([{ cheie: s.data, blocuri: null }]);
+    expect((await rapid(s.id, "0700000009")).ok).toBe(true);
+  });
+
+  it("refuză pe server ore suprapuse sau prea scurte și nu salvează nimic pe jumătate", async () => {
+    const bune = { cheie: "z5", blocuri: [{ de: 540, pana: 720 }] };
+    for (const blocuri of [
+      [
+        { de: 540, pana: 720 },
+        { de: 700, pana: 900 },
+      ],
+      [{ de: 540, pana: 600 }],
+      [{ de: 1380, pana: 1500 }],
+    ])
+      await expect(salveazaProgram([bune, { cheie: "z6", blocuri }])).rejects.toThrow();
+    await expect(salveazaProgram([{ cheie: "z1", blocuri: null }])).rejects.toThrow();
+    expect((await disponibilitate()).program).toEqual(PROGRAM);
+  });
+});
+
 describe("aplicația Ioanei", () => {
   it("confirmă, anulează și eliberează ora", async () => {
     const s = slotLiber();
@@ -138,7 +181,7 @@ describe("aplicația Ioanei", () => {
     const s = slotLiber();
     await rapid(s.id);
     expect(await blocheaza({ de: s.data, pana: s.data })).toEqual({ ramase: 1 });
-    const libere = sloturiDisponibile(new Date(), 90, await intervaleOcupate());
+    const libere = sloturiDisponibile(PROGRAM, new Date(), 90, await intervaleOcupate());
     expect(libere.some((x) => x.data === s.data)).toBe(false);
     expect((await agenda(s.data, s.data)).programari).toHaveLength(1);
   });

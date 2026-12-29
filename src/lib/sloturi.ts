@@ -1,25 +1,29 @@
-import { PROGRAMARI, type ZiSaptamana } from "@/config/programari";
+import { PROGRAMARI } from "@/config/programari";
 import { SEMIPERMANENT } from "@/lib/preturi";
 
 // Folosit și în browser (calendarul), și pe server (reverificarea la trimitere și la accept)
 
-const ZILE: ZiSaptamana[] = ["duminica", "luni", "marti", "miercuri", "joi", "vineri", "sambata"];
 const ORA_MS = 60 * 60_000;
 
 // Un slot e identificat prin data și ora locală: „2026-10-26T17:00”
 export const SLOT_PATTERN = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/;
+
+// O bucată din programul Ioanei, în minute de la miezul nopții (ora României)
+export type Bloc = { de: number; pana: number };
+// `saptamanal[0]` e duminică. O dată din `zile` înlocuiește complet programul obișnuit al zilei.
+export type Program = { saptamanal: Bloc[][]; zile: Record<string, Bloc[]> };
 
 // Un interval deja ocupat (programare sau blocare), în milisecunde
 export type Interval = { inceput: number; sfarsit: number };
 
 export type Slot = { id: string; data: string; ora: string; sfarsit: string; inceput: Date };
 
-function minute(ora: string) {
+export function minute(ora: string) {
   const [h, m] = ora.split(":").map(Number);
   return (h ?? 0) * 60 + (m ?? 0);
 }
 
-function oraDinMinute(total: number) {
+export function oraDinMinute(total: number) {
   return `${String(Math.floor(total / 60)).padStart(2, "0")}:${String(total % 60).padStart(2, "0")}`;
 }
 
@@ -71,14 +75,14 @@ export function adaugaZile(data: string, zile: number) {
   return new Date(Date.UTC(an ?? 0, (luna ?? 1) - 1, (zi ?? 1) + zile)).toISOString().slice(0, 10);
 }
 
-function ziSaptamana(data: string): ZiSaptamana {
+// 0 = duminică
+export function ziSaptamana(data: string) {
   const [an, luna, zi] = data.split("-").map(Number);
-  return ZILE[new Date(Date.UTC(an ?? 0, (luna ?? 1) - 1, zi ?? 1)).getUTCDay()] ?? "duminica";
+  return new Date(Date.UTC(an ?? 0, (luna ?? 1) - 1, zi ?? 1)).getUTCDay();
 }
 
-function esteBlocata(data: string) {
-  // Datele AAAA-LL-ZZ se compară corect ca text
-  return PROGRAMARI.zileBlocate.some(({ de, pana }) => data >= de && data <= pana);
+export function blocuriZi(program: Program, data: string): Bloc[] {
+  return program.zile[data] ?? program.saptamanal[ziSaptamana(data)] ?? [];
 }
 
 // Cât durează o programare pentru lungimea aleasă (fără lungime aleasă încă: blocul întreg)
@@ -98,9 +102,10 @@ function construiesteSlot(data: string, ora: string, durata: number): Slot {
   };
 }
 
-// Toate sloturile care pot fi rezervate acum: după preaviz, în fereastra de `maxZileAvans` zile, în afara zilelor blocate.
-// Un serviciu mai scurt decât blocul (semipermanentul) împarte blocul în mai multe intervale.
+// Toate sloturile care pot fi rezervate acum: din programul Ioanei, după preaviz, în fereastra de
+// `maxZileAvans` zile și fără cele ocupate. Un serviciu mai scurt decât blocul îl împarte în mai multe intervale.
 export function sloturiDisponibile(
+  program: Program,
   acum = new Date(),
   durata: number = PROGRAMARI.durataSlotMinute,
   ocupate: readonly Interval[] = [],
@@ -110,11 +115,8 @@ export function sloturiDisponibile(
   const rezultat: Slot[] = [];
   for (let i = 0; i <= PROGRAMARI.maxZileAvans; i++) {
     const data = adaugaZile(azi, i);
-    if (esteBlocata(data)) continue;
-    for (const inceputBloc of PROGRAMARI.sloturi[ziSaptamana(data)]) {
-      const sfarsitBloc = minute(inceputBloc) + PROGRAMARI.durataSlotMinute;
-      for (let m = minute(inceputBloc); m + durata <= sfarsitBloc; m += durata) {
-        if (m + durata > minute(PROGRAMARI.sfarsitMaxim)) continue;
+    for (const bloc of blocuriZi(program, data)) {
+      for (let m = bloc.de; m + durata <= bloc.pana; m += durata) {
         const slot = construiesteSlot(data, oraDinMinute(m), durata);
         const t = slot.inceput.getTime();
         if (t < primul) continue;
@@ -127,12 +129,13 @@ export function sloturiDisponibile(
 }
 
 export function gasesteSlot(
+  program: Program,
   id: string,
   durata: number,
   acum = new Date(),
   ocupate: readonly Interval[] = [],
 ) {
-  return sloturiDisponibile(acum, durata, ocupate).find((s) => s.id === id) ?? null;
+  return sloturiDisponibile(program, acum, durata, ocupate).find((s) => s.id === id) ?? null;
 }
 
 // Până când o cerere neconfirmată ține ora ocupată
@@ -164,6 +167,9 @@ export function formateazaZi(data: string) {
   }).format(new Date(`${data}T12:00:00Z`));
 }
 
+const NUME_ZILE = ["duminica", "luni", "marti", "miercuri", "joi", "vineri", "sambata"];
+
+// Pentru statistici
 export function ziSaptamanaSlot(slot: Slot) {
-  return ziSaptamana(slot.data);
+  return NUME_ZILE[ziSaptamana(slot.data)] ?? "";
 }
