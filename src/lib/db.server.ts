@@ -73,6 +73,17 @@ const MIGRARI: string[] = [
     creat_la timestamptz not null default now()
   );
   `,
+  // Intrare cu parolă în loc de cod pe email
+  `
+  drop table coduri_login;
+  delete from sesiuni;
+  alter table sesiuni drop column email;
+  create table incercari_login (
+    id bigint generated always as identity primary key,
+    ip_hash text not null,
+    creat_la timestamptz not null default now()
+  );
+  `,
 ];
 
 async function migreaza(baza: Baza) {

@@ -16,7 +16,7 @@
 - Schema changes: append to `MIGRARI` in db.server.ts, never edit a published one. They run automatically on the first request.
 
 ## Admin app (/admin)
-- For Ioana, phone first. Login = 6-digit email code for addresses in `ADMIN_EMAIL`. Every function in src/lib/admin.functions.ts must go through `protejat()`.
+- For Ioana, phone first. Login = one password from `ADMIN_PASSWORD` (Vercel env var; "test" in dev), with wrong attempts limited per IP. Never write the password in code or docs: the repo may be public. Every function in src/lib/admin.functions.ts must go through `protejat()`.
 - Never track or show the cookie banner on /admin.
 
 ## Privacy

@@ -25,21 +25,11 @@ export const sesiune = createServerFn({ method: "GET" }).handler(async () => {
   return { intrata: await esteAdmin() };
 });
 
-export const cereCod = createServerFn({ method: "POST" })
-  .inputValidator((d) => z.object({ email: z.string().trim().max(200) }).parse(d))
-  .handler(async ({ data }) => {
-    const { trimiteCod } = await import("./autentificare.server");
-    await trimiteCod(data.email);
-    return { ok: true };
-  });
-
 export const intra = createServerFn({ method: "POST" })
-  .inputValidator((d) =>
-    z.object({ email: z.string().trim().max(200), cod: z.string().regex(/^\d{6}$/) }).parse(d),
-  )
+  .inputValidator((d) => z.object({ parola: z.string().min(1).max(200) }).parse(d))
   .handler(async ({ data }) => {
-    const { verificaCod } = await import("./autentificare.server");
-    return { ok: await verificaCod(data.email, data.cod) };
+    const { verificaParola } = await import("./autentificare.server");
+    return verificaParola(data.parola);
   });
 
 export const iesire = createServerFn({ method: "POST" }).handler(async () => {

@@ -1,11 +1,15 @@
 import { useState } from "react";
-import { cereCod, intra } from "@/lib/admin.functions";
+import { intra } from "@/lib/admin.functions";
 import { butonTareCls, Camp, campCls } from "./piese";
 
+const MESAJE = {
+  gresita: "Parola nu e bună. Mai încearcă.",
+  prea_multe: "Prea multe încercări greșite. Încearcă din nou peste 15 minute.",
+  nesetata: "Parola aplicației nu e setată încă în Vercel (ADMIN_PASSWORD).",
+};
+
 export function Intrare({ gata }: { gata: () => void }) {
-  const [email, setEmail] = useState("");
-  const [cod, setCod] = useState("");
-  const [pas, setPas] = useState<"email" | "cod">("email");
+  const [parola, setParola] = useState("");
   const [ocupat, setOcupat] = useState(false);
   const [eroare, setEroare] = useState("");
 
@@ -13,14 +17,10 @@ export function Intrare({ gata }: { gata: () => void }) {
     setOcupat(true);
     setEroare("");
     try {
-      if (pas === "email") {
-        await cereCod({ data: { email } });
-        setPas("cod");
-      } else if ((await intra({ data: { email, cod } })).ok) gata();
-      else {
-        setCod("");
-        setEroare("Codul nu e bun sau a expirat. Încearcă din nou sau cere altul.");
-      }
+      const r = await intra({ data: { parola } });
+      if (r.ok) return gata();
+      setParola("");
+      setEroare(MESAJE[r.motiv]);
     } catch {
       setEroare("Nu a mers. Verifică internetul și încearcă din nou.");
     } finally {
@@ -40,68 +40,29 @@ export function Intrare({ gata }: { gata: () => void }) {
         <h1 className="font-logo text-4xl">
           Mind <span className="text-vermilion">&amp;</span> Mani
         </h1>
-        <p className="mt-1 font-bold">Programări</p>
-        <div className="mt-6">
-          {pas === "email" ? (
-            <Camp eticheta="Emailul tău">
-              {/* text, nu email: baza de test folosește test@localhost, pe care browserul l-ar respinge */}
-              <input
-                type="text"
-                inputMode="email"
-                autoComplete="email"
-                autoCapitalize="none"
-                required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                className={campCls}
-              />
-            </Camp>
-          ) : (
-            <>
-              <p className="mb-4 text-sm leading-relaxed">
-                Dacă <strong>{email}</strong> are acces, a primit un cod de 6 cifre. Verifică și în
-                spam.
-              </p>
-              <Camp eticheta="Codul din email">
-                <input
-                  inputMode="numeric"
-                  autoComplete="one-time-code"
-                  required
-                  autoFocus
-                  pattern="[0-9]{6}"
-                  value={cod}
-                  onChange={(e) => setCod(e.target.value.replace(/\D/g, "").slice(0, 6))}
-                  className={`${campCls} text-center font-mono text-2xl tracking-[0.4em]`}
-                />
-              </Camp>
-            </>
-          )}
-        </div>
+        <p className="mb-6 mt-1 font-bold">Programări</p>
+        {/* Fără un nume de utilizator, telefonul nu știe sub ce să salveze parola */}
+        <input type="text" name="username" autoComplete="username" value="ioana" readOnly hidden />
+        <Camp eticheta="Parola">
+          <input
+            type="password"
+            name="password"
+            autoComplete="current-password"
+            required
+            maxLength={200}
+            value={parola}
+            onChange={(e) => setParola(e.target.value)}
+            className={campCls}
+          />
+        </Camp>
         {eroare && (
           <p role="alert" className="mt-3 text-sm font-bold text-vermilion">
             {eroare}
           </p>
         )}
-        <button
-          type="submit"
-          disabled={ocupat || (pas === "cod" && cod.length !== 6)}
-          className={`${butonTareCls} mt-5 w-full`}
-        >
-          {ocupat ? "Un moment…" : pas === "email" ? "Trimite-mi codul" : "Intră"}
+        <button type="submit" disabled={ocupat} className={`${butonTareCls} mt-5 w-full`}>
+          {ocupat ? "Un moment…" : "Intră"}
         </button>
-        {pas === "cod" && (
-          <button
-            type="button"
-            className="mt-4 w-full py-2 text-sm underline underline-offset-2"
-            onClick={() => {
-              setPas("email");
-              setCod("");
-              setEroare("");
-            }}
-          >
-            Cere alt cod
-          </button>
-        )}
       </form>
     </main>
   );

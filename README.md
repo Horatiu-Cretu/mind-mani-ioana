@@ -12,7 +12,7 @@ npm test
 
 Local nu e nevoie de nicio setare: fără `DATABASE_URL` se folosește o bază de test din
 `~/.mind-mani-dev` (șterge folderul ca să o iei de la zero), iar fără `RESEND_API_KEY` emailurile
-și codul de intrare apar în Terminal. Emailul de intrare local e `test@localhost`.
+apar în Terminal. Parola locală pentru /admin e `test`.
 
 ## Deploy (Vercel)
 

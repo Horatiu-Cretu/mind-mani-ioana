@@ -41,13 +41,7 @@ function Confidentialitate() {
         </p>
 
         <Sectiune titlu="Cine răspunde de datele tale">
-          {OPERATOR_DATE ? (
-            <p>{OPERATOR_DATE}</p>
-          ) : (
-            <p role="alert" className="border-2 border-vermilion bg-mustard p-3 font-bold">
-              DE COMPLETAT ÎNAINTE DE LANSARE: denumirea firmei sau a PFA-ului și sediul.
-            </p>
-          )}
+          <p>{OPERATOR_DATE || "Ioana, de la Mind & Mani by Ioana, manichiură în Cluj-Napoca."}</p>
           <p>Pentru orice întrebare sau cerere legată de date: {email}</p>
         </Sectiune>
 
