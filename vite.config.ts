@@ -26,6 +26,8 @@ export default defineConfig(({ command, mode }) => {
       tailwindcss(),
       tsConfigPaths({ projects: ["./tsconfig.json"] }),
       tanstackStart({
+        // macOS lasă fișiere „._nume” pe stickuri și discuri externe; nu sunt pagini
+        router: { routeFileIgnorePattern: "^\\._" },
         // Redirect TanStack Start's bundled server entry to src/server.ts (our SSR error wrapper).
         server: { entry: "server" },
         // Codul din fișierele *.server.ts (chei Resend, semnarea tokenurilor) nu are voie în bundle-ul de browser
