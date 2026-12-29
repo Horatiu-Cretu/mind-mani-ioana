@@ -1,14 +1,25 @@
 ## Hosting
 - Vercel. TanStack Start built by nitro with preset `"vercel"`, set in exactly one place (vite.config.ts); output goes to `.vercel/output` (Build Output API), never `dist`. Server code runs as one Node function (`__server.func`, nodejs22.x).
-- No database, no Lovable, no Cloudflare. Secrets come from `process.env` (Vercel env vars in production, `.env.local` in dev).
+- No Lovable, no Cloudflare. Database: Neon Postgres (`DATABASE_URL`), added through the Vercel Marketplace. Secrets come from `process.env` (Vercel env vars in production, `.env.local` in dev).
 - Vercel dashboard: Framework Preset "Other" (or TanStack Start), no Output Directory override.
 
 ## Design system
 - All colors live as @theme tokens in src/styles.css (cream/ink/vermilion/cobalt/mustard); components never hardcode colors. Retro print style: thick ink borders + flat offset shadows, no gradients.
 
 ## Booking
-- Hosting target for the booking calendar is Vercel. No Turnstile (removed; a captcha may come later), no reminders and no cron.
-- Slots: src/config/programari.ts is the single source of truth (weekly start times, blocked dates, notice, booking window). The calendar UI and the server re-check both read it through src/lib/sloturi.ts, in Europe/Bucharest time.
-- Prices: src/lib/preturi.ts is the single source for the price table and the calendar.
-- No database and no stored personal data. A quick booking only emails Ioana (name, phone, service, slot); she calls or texts the client to confirm. Booked slots are NOT hidden from the calendar.
-- All Resend calls go through src/lib/email.server.ts. Server-only modules (`*.server.ts`) are imported dynamically inside server function handlers so they never reach the browser bundle.
+- Hosting target for the booking calendar is Vercel. No Turnstile (removed; a captcha may come later), no cron: expired holds and old data are cleaned up inside normal requests.
+- Weekly hours: src/config/programari.ts is the single source of truth (start times, blocked dates, notice, booking window, hold expiry, limits, data retention). The calendar UI and the server re-check both read it through src/lib/sloturi.ts, in Europe/Bucharest time. Occupied intervals (bookings + time Ioana blocks in the app) come from the database.
+- Quick form = confirmed instantly. Photo form = `in_asteptare`, holds the slot for 24h or until 3h before the start, whichever is first; photos are only emailed, never stored.
+- Overlaps are refused by the `programari_fara_suprapuneri` exclusion constraint. Never remove it; app-level checks are only for nicer messages.
+- Prices: src/lib/preturi.ts is the single source for the price table, the calendar and the admin form.
+- All Resend calls go through src/lib/email.server.ts, all SQL through src/lib/db.server.ts. Server-only modules (`*.server.ts`) are imported dynamically inside server function handlers so they never reach the browser bundle.
+- Schema changes: append to `MIGRARI` in db.server.ts, never edit a published one. They run automatically on the first request.
+
+## Admin app (/admin)
+- For Ioana, phone first. Login = 6-digit email code for addresses in `ADMIN_EMAIL`. Every function in src/lib/admin.functions.ts must go through `protejat()`.
+- Never track or show the cookie banner on /admin.
+
+## Privacy
+- Nothing from Google Analytics or Amplitude may load before "Accept" in the banner. Send events with `urmareste` from src/lib/amplitude.ts, never `track` directly.
+- "Refuz" and "Accept" stay visually identical and on the same level (Legea 219/2026).
+- src/routes/confidentialitate.tsx must stay true: update it when stored data, providers or retention change.

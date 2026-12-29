@@ -1,22 +1,16 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { track } from "@amplitude/analytics-browser";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Acord } from "@/components/acord";
+import { AlegeOra, MESAJ_REFUZ, optiuneCls, useSloturi } from "@/components/alege-ora";
+import { urmareste as track } from "@/lib/amplitude";
 import { PHONE_PATTERN } from "@/lib/booking-request.functions";
+import { INSTAGRAM_URL } from "@/lib/contact";
 import { trimiteProgramare } from "@/lib/programare.functions";
 import { lungimi, niveluri, NIVELURI_RAPIDE, pretRapid, type NivelRapid } from "@/lib/preturi";
-import {
-  durataServiciu,
-  formateazaZi,
-  sloturiDisponibile,
-  ziSaptamanaSlot,
-  type Slot,
-} from "@/lib/sloturi";
+import { durataServiciu, formateazaZi, ziSaptamanaSlot, type Slot } from "@/lib/sloturi";
 
 const nivelurileRapide = niveluri.filter((n) =>
   (NIVELURI_RAPIDE as readonly string[]).includes(n.nivel),
 );
-
-const zileScurt = new Intl.DateTimeFormat("ro-RO", { weekday: "short", timeZone: "UTC" });
-const lunaScurt = new Intl.DateTimeFormat("ro-RO", { month: "short", timeZone: "UTC" });
 
 // Bara de progres ține loc și de titlu al pasului; pe telefon cele trei etichete încap pe un rând
 const PASI = ["Modelul", "Ziua și ora", "Datele tale"] as const;
@@ -44,20 +38,11 @@ function Actiuni({ inapoi, children }: { inapoi?: () => void; children: ReactNod
 }
 
 export function CalendarProgramari() {
-  // Sloturile depind de ora curentă, deci se calculează doar în browser (fără nepotrivire la SSR)
-  const [acum, setAcum] = useState<Date | null>(null);
-  useEffect(() => setAcum(new Date()), []);
   const [nivel, setNivel] = useState<NivelRapid | null>(null);
   const [lungime, setLungime] = useState<string | null>(null);
-  const [zi, setZi] = useState<string | null>(null);
   const [slot, setSlot] = useState<Slot | null>(null);
   const durata = durataServiciu(lungime);
-  const sloturi = useMemo(() => (acum ? sloturiDisponibile(acum, durata) : []), [acum, durata]);
-  const zile = useMemo(() => {
-    const grupate = new Map<string, Slot[]>();
-    for (const s of sloturi) grupate.set(s.data, [...(grupate.get(s.data) ?? []), s]);
-    return [...grupate.entries()];
-  }, [sloturi]);
+  const stareSloturi = useSloturi(durata);
 
   // Altă durată înseamnă alte intervale: ora aleasă înainte nu mai e valabilă
   useEffect(() => setSlot(null), [durata]);
@@ -65,6 +50,7 @@ export function CalendarProgramari() {
   const [nume, setNume] = useState("");
   const [telefon, setTelefon] = useState("");
   const [observatii, setObservatii] = useState("");
+  const [acord, setAcord] = useState(false);
   const [website, setWebsite] = useState("");
   const [sending, setSending] = useState(false);
   const [done, setDone] = useState(false);
@@ -123,19 +109,12 @@ export function CalendarProgramari() {
   const pret = nivel && lungime ? pretRapid(nivel, lungime) : null;
   const telefonValid = PHONE_PATTERN.test(telefon);
   const poateTrimite =
-    pret !== null && slot !== null && nume.trim().length >= 2 && telefonValid && !sending;
+    pret !== null && slot !== null && nume.trim().length >= 2 && telefonValid && acord && !sending;
 
   const inputCls =
     "w-full border-2 border-ink bg-cream px-4 py-3 font-body text-base outline-none transition-colors focus:bg-mustard/20 sm:text-sm";
   const labelCls =
     "mb-1 block font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-ink/60";
-  const optiuneCls = (activ: boolean) =>
-    `border-2 border-ink transition-all ${
-      activ
-        ? "bg-ink text-cream shadow-[3px_3px_0_0_var(--color-vermilion)]"
-        : "bg-cream hover:bg-mustard/40"
-    }`;
-
   const mesajEroare = error && (
     <p role="alert" className="mt-4 font-mono text-[11px] font-bold text-vermilion">
       {error}
@@ -175,11 +154,23 @@ export function CalendarProgramari() {
         {done ? (
           <div className="flex flex-col items-start gap-4 p-6 sm:p-8">
             <p className="font-display text-3xl uppercase leading-tight sm:text-4xl">
-              Cerere <span className="text-vermilion">primită!</span>
+              Programare <span className="text-vermilion">confirmată!</span>
             </p>
+            {slot && (
+              <p className="border-2 border-ink bg-cream p-3 font-bold">
+                <span className="inline-block first-letter:uppercase">
+                  {formateazaZi(slot.data)}
+                </span>
+                , {slot.ora}–{slot.sfarsit}
+              </p>
+            )}
             <p className="leading-relaxed text-ink/75">
-              Mulțumesc, <strong>{nume}</strong>! Te sun sau îți scriu pe {telefon} ca să confirmăm
-              programarea, de obicei în aceeași zi.
+              Mulțumesc, <strong>{nume}</strong>! Ora e a ta. Îți scriu pe {telefon} cu adresa
+              exactă. Dacă nu mai poți ajunge, anunță-mă cât mai devreme pe{" "}
+              <a href={INSTAGRAM_URL} className="underline underline-offset-2">
+                Instagram
+              </a>
+              .
             </p>
           </div>
         ) : (
@@ -198,6 +189,7 @@ export function CalendarProgramari() {
                     nivel,
                     lungime,
                     slot: slot.id,
+                    confidentialitate: true,
                     ...(website ? { website } : {}),
                   },
                 });
@@ -212,16 +204,14 @@ export function CalendarProgramari() {
                   setDone(true);
                   return;
                 }
+                track("booking_submit_failed", { motiv: r.motiv });
                 if (r.motiv === "slot") {
-                  track("booking_submit_failed", { motiv: "slot" });
                   // Înapoi la alegerea orei, cu mesajul afișat acolo
                   mergiLa(2);
-                  setError(
-                    "Ora aleasă nu mai este disponibilă. Am reîncărcat sloturile, alege alta.",
-                  );
                   setSlot(null);
-                  setAcum(new Date());
+                  stareSloturi.reincarca();
                 }
+                setError(MESAJ_REFUZ[r.motiv]);
               } catch (err) {
                 track("booking_submit_failed", { motiv: "eroare" });
                 // Erorile de validare zod vin ca JSON brut, nu le arătăm clientei
@@ -229,7 +219,7 @@ export function CalendarProgramari() {
                 setError(
                   mesaj && !mesaj.startsWith("[")
                     ? mesaj
-                    : "Nu am putut trimite cererea. Verifică datele și încearcă din nou.",
+                    : "Nu am putut face programarea. Verifică datele și încearcă din nou.",
                 );
               } finally {
                 setSending(false);
@@ -354,65 +344,7 @@ export function CalendarProgramari() {
                   <p className="mb-4 font-mono text-[11px] font-bold uppercase tracking-wider text-ink/60">
                     {nivel} · {lungime} · {pret} lei
                   </p>
-                  {acum && zile.length === 0 ? (
-                    <p className="text-ink/75">
-                      Momentan nu mai sunt sloturi libere în următoarele săptămâni. Scrie-mi prin
-                      formularul cu poze.
-                    </p>
-                  ) : (
-                    <>
-                      {/* Pe telefon zilele se derulează orizontal și sunt cu ~10% mai mici decât pe desktop; pb-6 lasă loc între zile și bara de derulare */}
-                      <div className="-mx-5 flex gap-2 overflow-x-auto px-5 pb-6 sm:-mx-7 sm:px-7">
-                        {zile.map(([data]) => {
-                          const d = new Date(`${data}T12:00:00Z`);
-                          const activ = zi === data;
-                          return (
-                            <button
-                              key={data}
-                              type="button"
-                              aria-pressed={activ}
-                              aria-label={formateazaZi(data)}
-                              onClick={() => {
-                                setZi(data);
-                                setSlot(null);
-                              }}
-                              className={`${optiuneCls(activ)} flex w-[58px] shrink-0 flex-col items-center py-[7px] sm:w-16 sm:py-2`}
-                            >
-                              <span className="font-mono text-[9px] font-bold uppercase sm:text-[10px]">
-                                {zileScurt.format(d)}
-                              </span>
-                              <span className="font-display text-[1.35rem] leading-none sm:text-2xl">
-                                {d.getUTCDate()}
-                              </span>
-                              <span className="font-mono text-[9px] uppercase sm:text-[10px]">
-                                {lunaScurt.format(d)}
-                              </span>
-                            </button>
-                          );
-                        })}
-                      </div>
-                      {zi && (
-                        <>
-                          <p className={`${labelCls} mt-4 first-letter:uppercase`}>
-                            {formateazaZi(zi)}
-                          </p>
-                          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                            {(zile.find(([data]) => data === zi)?.[1] ?? []).map((s) => (
-                              <button
-                                key={s.id}
-                                type="button"
-                                aria-pressed={slot?.id === s.id}
-                                onClick={() => setSlot(s)}
-                                className={`${optiuneCls(slot?.id === s.id)} py-2.5 text-center font-display text-base sm:py-3 sm:text-lg`}
-                              >
-                                {s.ora}–{s.sfarsit}
-                              </button>
-                            ))}
-                          </div>
-                        </>
-                      )}
-                    </>
-                  )}
+                  <AlegeOra stare={stareSloturi} slot={slot} alege={setSlot} />
 
                   {mesajEroare}
                   <Actiuni inapoi={() => inapoiLa(1)}>
@@ -490,7 +422,7 @@ export function CalendarProgramari() {
                         value={observatii}
                         onChange={(e) => setObservatii(e.target.value)}
                         className={inputCls}
-                        placeholder="Culoarea preferată, alergii…"
+                        placeholder="Culoarea preferată, o idee…"
                       />
                     </div>
                     {/* Honeypot: invizibil pentru oameni, completat doar de boți */}
@@ -520,15 +452,18 @@ export function CalendarProgramari() {
                     </p>
                   )}
 
+                  <div className="mt-4">
+                    <Acord id="pr-acord" bifat={acord} schimba={setAcord} />
+                  </div>
+
                   {mesajEroare}
                   <Actiuni inapoi={() => inapoiLa(2)}>
                     <button type="submit" disabled={!poateTrimite} className={butonPrincipalCls}>
-                      {sending ? "Se trimite…" : "Trimite cererea"}
+                      {sending ? "Se rezervă…" : "Rezervă ora"}
                     </button>
                   </Actiuni>
                   <p className="mt-3 font-mono text-[11px] leading-relaxed text-ink/60">
-                    Programarea devine sigură după ce te sun sau îți scriu să o confirmăm. Atunci
-                    primești și adresa exactă.
+                    Ora se rezervă pe loc. Adresa exactă ți-o trimit pe telefon.
                   </p>
                 </>
               )}

@@ -1,0 +1,15 @@
+{
+  "name": "Mind & Mani — Programări",
+  "short_name": "Programări",
+  "lang": "ro",
+  "id": "/admin",
+  "start_url": "/admin",
+  "scope": "/admin",
+  "display": "standalone",
+  "background_color": "#f2e4bd",
+  "theme_color": "#f2e4bd",
+  "icons": [
+    { "src": "/favicon.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/apple-touch-icon.png", "sizes": "180x180", "type": "image/png" }
+  ]
+}

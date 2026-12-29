@@ -1,9 +1,14 @@
 # Roadmap — Mind & Mani by Ioana
 
 ## Open
-(nimic — duratele diferite pe servicii și mesajele finale ale pisicii vor fi oferite ulterior)
+- [ ] Notificări push pentru Ioana la fiecare programare + rezumat dimineața
+- [ ] Programul săptămânal editabil din aplicație
+- [ ] Datele firmei în nota de confidențialitate (`OPERATOR_DATE` din src/lib/contact.ts)
+
+( duratele diferite pe servicii și mesajele finale ale pisicii vor fi oferite ulterior)
 
 ## Done
+- [x] Bază de date Neon, rezervări fără suprapuneri, aplicația Ioanei la /admin, notă de confidențialitate și banner de cookies
 - [x] Programare rapidă (N0–N2) cu sloturi fixe din config: cererea ajunge pe email la Ioana, care confirmă telefonic; fără bază de date
 - [x] Scos Lovable și Supabase; hosting pe Vercel (nitro preset `vercel`)
 - [x] Direcție aleasă: linocut poster + bento pop-art, contrast puternic, fundal crem

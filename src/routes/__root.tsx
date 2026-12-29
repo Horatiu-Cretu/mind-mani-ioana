@@ -4,25 +4,23 @@ import {
   Link,
   createRootRouteWithContext,
   useRouter,
+  useRouterState,
   HeadContent,
   Scripts,
   type ErrorComponentProps,
 } from "@tanstack/react-router";
-import { useEffect, type ReactNode } from "react";
+import { type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
-import { initAmplitude } from "../lib/amplitude";
+import { BannerCookies } from "../components/banner-cookies";
 
 const GA_MEASUREMENT_ID = "G-HTD2J1CGGZ";
 
-// Skips analytics for bots/automation, non-production hosts, and browsers opted out via
+// Doar pregătește analiza; o pornește bannerul de cookies, după „Accept” (vezi lib/amplitude.ts).
+// Skips analytics for the admin app, bots/automation, non-production hosts, and browsers opted out via
 // `?notrack` (undo with `?track`) so the owner's own visits don't count. Sets
 // `window.__trackingAllowed` so Amplitude (src/lib/amplitude.ts) follows the same rules.
 const GA_LOADER = `(function () {
-  var dataLayer = (window.dataLayer = window.dataLayer || []);
-  function gtag() { dataLayer.push(arguments); }
-  window.gtag = gtag;
-
   var params = new URLSearchParams(location.search);
   try {
     if (params.has('notrack')) localStorage.setItem('ga_optout', '1');
@@ -30,6 +28,7 @@ const GA_LOADER = `(function () {
     if (localStorage.getItem('ga_optout') === '1') return;
   } catch (e) {}
 
+  if (/^\\/admin/.test(location.pathname)) return;
   var host = location.hostname;
   if (host === 'localhost' || host === '127.0.0.1' || /\\.vercel\\.app$/.test(host)) return;
 
@@ -41,13 +40,16 @@ const GA_LOADER = `(function () {
   ) return;
 
   window.__trackingAllowed = true;
-
-  var s = document.createElement('script');
-  s.async = true;
-  s.src = 'https://www.googletagmanager.com/gtag/js?id=${GA_MEASUREMENT_ID}';
-  document.head.appendChild(s);
-  gtag('js', new Date());
-  gtag('config', '${GA_MEASUREMENT_ID}');
+  window.__pornesteGA = function () {
+    window.dataLayer = window.dataLayer || [];
+    window.gtag = function () { window.dataLayer.push(arguments); };
+    var s = document.createElement('script');
+    s.async = true;
+    s.src = 'https://www.googletagmanager.com/gtag/js?id=${GA_MEASUREMENT_ID}';
+    document.head.appendChild(s);
+    window.gtag('js', new Date());
+    window.gtag('config', '${GA_MEASUREMENT_ID}');
+  };
 })();`;
 
 function NotFoundComponent() {
@@ -79,9 +81,7 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
       <div className="max-w-md border-2 border-ink bg-card p-8 text-center shadow-[8px_8px_0_0_var(--color-ink)]">
-        <h1 className="font-display text-2xl uppercase text-foreground">
-          Pagina nu s-a încărcat
-        </h1>
+        <h1 className="font-display text-2xl uppercase text-foreground">Pagina nu s-a încărcat</h1>
         <p className="mt-2 text-sm text-muted-foreground">
           Ceva n-a mers pe partea noastră. Încearcă să reîncarzi sau revino acasă.
         </p>
@@ -118,10 +118,14 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         content:
           "Manichiură Cluj și unghii gel Cluj în zona Iulius Mall, Mărăști: construcții și nail art pictat manual de Ioana. Prețuri clare și programare online.",
       },
-      { property: "og:title", content: "Manichiură Cluj și unghii gel Cluj — Mind & Mani by Ioana" },
+      {
+        property: "og:title",
+        content: "Manichiură Cluj și unghii gel Cluj — Mind & Mani by Ioana",
+      },
       {
         property: "og:description",
-        content: "Manichiură Cluj și unghii gel Cluj în zona Iulius Mall, Mărăști: construcții și nail art pictat manual de Ioana. Prețuri clare și programare online.",
+        content:
+          "Manichiură Cluj și unghii gel Cluj în zona Iulius Mall, Mărăști: construcții și nail art pictat manual de Ioana. Prețuri clare și programare online.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -142,7 +146,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       },
     ],
     scripts: [
-      // Google tag (gtag.js) — GA4, only loaded for real visitors (see GA_LOADER).
+      // Google tag (gtag.js) — GA4, doar după acord (vezi GA_LOADER).
       { children: GA_LOADER },
     ],
   }),
@@ -169,14 +173,13 @@ function RootShell({ children }: { children: ReactNode }) {
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
 
-  useEffect(() => {
-    initAmplitude();
-  }, []);
+  const inAdmin = useRouterState({ select: (s) => s.location.pathname.startsWith("/admin") });
 
   return (
     <QueryClientProvider client={queryClient}>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
       <Outlet />
+      {!inAdmin && <BannerCookies />}
     </QueryClientProvider>
   );
 }

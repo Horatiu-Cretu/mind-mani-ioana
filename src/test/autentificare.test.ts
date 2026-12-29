@@ -8,9 +8,8 @@ vi.mock("@tanstack/react-start/server", () => ({
   setCookie: (n: string, v: string) => void cookies.set(n, v),
   deleteCookie: (n: string) => void cookies.delete(n),
 }));
-const { cereAdmin, esteAdmin, iesi, trimiteCod, verificaCod } = await import(
-  "@/lib/autentificare.server"
-);
+const { cereAdmin, esteAdmin, iesi, trimiteCod, verificaCod } =
+  await import("@/lib/autentificare.server");
 
 let coduri: string[] = [];
 const EMAIL = "ioana@example.com";

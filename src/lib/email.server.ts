@@ -38,7 +38,9 @@ export function emailIoana() {
 
 export async function trimiteEmail(email: Email): Promise<string> {
   if (doarInTerminal()) {
-    console.log(`\n📧 EMAIL (doar local, nu s-a trimis) → ${email.to}\n${email.subject}\n\n${email.text}\n`);
+    console.log(
+      `\n📧 EMAIL (doar local, nu s-a trimis) → ${email.to}\n${email.subject}\n\n${email.text}\n`,
+    );
     return "local";
   }
   const response = await fetch(RESEND_URL, {

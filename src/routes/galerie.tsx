@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { SiteHeader } from "@/components/site-header";
+import { SiteFooter } from "@/components/site-footer";
 import { PisicaPopup } from "@/components/pisica";
 
 export const Route = createFileRoute("/galerie")({
@@ -12,7 +13,11 @@ export const Route = createFileRoute("/galerie")({
           "Galerie cu manichiuri și unghii gel Cluj făcute de Ioana: construcții, french și nail art pictat manual, în zona Iulius Mall, Mărăști.",
       },
       { property: "og:title", content: "Galerie manichiură Cluj — Mind & Mani by Ioana" },
-      { property: "og:description", content: "Galerie cu manichiuri și unghii gel Cluj făcute de Ioana: construcții, french și nail art pictat manual, în zona Iulius Mall, Mărăști." },
+      {
+        property: "og:description",
+        content:
+          "Galerie cu manichiuri și unghii gel Cluj făcute de Ioana: construcții, french și nail art pictat manual, în zona Iulius Mall, Mărăști.",
+      },
     ],
   }),
   component: Galerie,
@@ -146,6 +151,7 @@ function Galerie() {
               ))}
         </div>
       </main>
+      <SiteFooter />
     </div>
   );
 }

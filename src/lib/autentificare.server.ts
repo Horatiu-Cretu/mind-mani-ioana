@@ -77,7 +77,10 @@ export async function verificaCod(emailScris: string, cod: string) {
     );
     const rand = rows[0];
     if (!rand) return false;
-    const ok = timingSafeEqual(Buffer.from(rand.cod_hash), Buffer.from(amprenta(`${email}:${cod}`)));
+    const ok = timingSafeEqual(
+      Buffer.from(rand.cod_hash),
+      Buffer.from(amprenta(`${email}:${cod}`)),
+    );
     if (!ok) {
       await tx.query("update coduri_login set incercari = incercari + 1 where id = $1", [rand.id]);
       return false;

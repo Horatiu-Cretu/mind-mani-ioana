@@ -47,9 +47,7 @@ describe("rezervarea rapidă", () => {
 
   it("o singură clientă câștigă când zece cer simultan aceeași oră", async () => {
     const s = slotLiber();
-    const r = await Promise.all(
-      Array.from({ length: 10 }, (_, i) => rapid(s.id, `070000010${i}`)),
-    );
+    const r = await Promise.all(Array.from({ length: 10 }, (_, i) => rapid(s.id, `070000010${i}`)));
     expect(r.filter((x) => x.ok)).toHaveLength(1);
   });
 

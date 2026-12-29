@@ -5,7 +5,12 @@ import { CalendarProgramari } from "@/components/calendar-programari";
 import { SectiuneRecenzii } from "@/components/sectiune-recenzii";
 import { INSTAGRAM_HANDLE, INSTAGRAM_URL } from "@/lib/contact";
 import { useEffect, useRef, useState } from "react";
-import { track } from "@amplitude/analytics-browser";
+import { Acord } from "@/components/acord";
+import { AlegeOra, MESAJ_REFUZ, useSloturi } from "@/components/alege-ora";
+import { SiteFooter } from "@/components/site-footer";
+import { PROGRAMARI } from "@/config/programari";
+import { urmareste as track } from "@/lib/amplitude";
+import { formateazaZi, type Slot } from "@/lib/sloturi";
 import { Button } from "@/components/ui/button";
 import {
   MAX_PHOTO_BASE64,
@@ -183,6 +188,10 @@ function SectiuneProgramari() {
   const [phone, setPhone] = useState("");
   const [poze, setPoze] = useState<{ file: File; url: string }[]>([]);
   const [notes, setNotes] = useState("");
+  const [slot, setSlot] = useState<Slot | null>(null);
+  const [acord, setAcord] = useState(false);
+  const [website, setWebsite] = useState("");
+  const stareSloturi = useSloturi(PROGRAMARI.durataSlotMinute);
   const [done, setDone] = useState(false);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
@@ -216,7 +225,8 @@ function SectiuneProgramari() {
   // Cel puțin o poză sau o notă, ca să am de la ce porni
   const areInspiratie = poze.length > 0 || notes.trim() !== "";
   const telefonValid = PHONE_PATTERN.test(phone);
-  const poateTrimite = name.trim() !== "" && telefonValid && areInspiratie && !sending;
+  const poateTrimite =
+    name.trim().length >= 2 && telefonValid && areInspiratie && slot !== null && acord && !sending;
 
   const inputCls =
     "w-full border-2 border-ink bg-cream px-4 py-3 font-body text-sm outline-none transition-colors focus:bg-mustard/20";
@@ -235,7 +245,7 @@ function SectiuneProgramari() {
           </h2>
         </div>
         <p className="max-w-[32ch] font-mono text-xs leading-relaxed text-ink/60">
-          Îmi lași datele și inspirația, iar eu îți scriu ca să stabilim detaliile.
+          Îmi lași inspirația și ora dorită. Ți-o țin cel mult 24 de ore, până îți confirm.
         </p>
       </div>
 
@@ -248,8 +258,17 @@ function SectiuneProgramari() {
                 Cerere <span className="text-vermilion">trimisă!</span>
               </p>
               <p className="leading-relaxed text-ink/75">
-                Mulțumesc, <strong>{name}</strong>! Îți scriu în curând ca să stabilim ziua, ora și
-                detaliile.
+                Mulțumesc, <strong>{name}</strong>!{" "}
+                {slot && (
+                  <>
+                    Îți țin ora de{" "}
+                    <strong>
+                      {formateazaZi(slot.data)}, {slot.ora}
+                    </strong>
+                    , dar încă nu e confirmată.{" "}
+                  </>
+                )}
+                Mă uit la inspirația ta și îți scriu în cel mult o zi cu prețul și confirmarea.
               </p>
               <Button
                 type="button"
@@ -258,6 +277,8 @@ function SectiuneProgramari() {
                   poze.forEach((p) => URL.revokeObjectURL(p.url));
                   setPoze([]);
                   setNotes("");
+                  setSlot(null);
+                  stareSloturi.reincarca();
                 }}
                 variant="outline"
                 className="rounded-none border-2 border-ink bg-cream px-5 py-2 font-mono text-[11px] font-bold uppercase tracking-widest shadow-[3px_3px_0_0_var(--color-ink)] transition-all hover:-translate-y-0.5 hover:bg-mustard active:translate-y-0 active:shadow-none"
@@ -270,14 +291,30 @@ function SectiuneProgramari() {
               className="grid grid-cols-1 gap-5 sm:grid-cols-2"
               onSubmit={async (e) => {
                 e.preventDefault();
-                if (!poateTrimite) return;
+                if (!poateTrimite || !slot) return;
                 setSending(true);
                 setError("");
                 try {
                   const photos = await Promise.all(poze.map((p) => micsoreazaPoza(p.url)));
-                  await sendBookingRequest({
-                    data: { name, phone, notes: notes.trim() || undefined, photos },
+                  const r = await sendBookingRequest({
+                    data: {
+                      name,
+                      phone,
+                      notes: notes.trim() || undefined,
+                      photos,
+                      slot: slot.id,
+                      confidentialitate: true,
+                      ...(website ? { website } : {}),
+                    },
                   });
+                  if (!r.ok) {
+                    if (r.motiv === "slot") {
+                      setSlot(null);
+                      stareSloturi.reincarca();
+                    }
+                    setError(MESAJ_REFUZ[r.motiv]);
+                    return;
+                  }
                   track("Booking Request Sent");
                   setDone(true);
                 } catch (err) {
@@ -390,7 +427,30 @@ function SectiuneProgramari() {
                   placeholder="Preferințe de culoare, lungime, ce îți dorești…"
                 />
               </div>
+              <div className="min-w-0 sm:col-span-2">
+                <span className={labelCls}>Ziua și ora (ține până la 3 ore)</span>
+                <AlegeOra
+                  key={done ? "gata" : "form"}
+                  stare={stareSloturi}
+                  slot={slot}
+                  alege={setSlot}
+                />
+              </div>
+              {/* Honeypot: invizibil pentru oameni, completat doar de boți */}
+              <div aria-hidden="true" className="absolute -left-[9999px] h-px w-px overflow-hidden">
+                <label htmlFor="bk-website">Website</label>
+                <input
+                  id="bk-website"
+                  tabIndex={-1}
+                  autoComplete="off"
+                  value={website}
+                  onChange={(e) => setWebsite(e.target.value)}
+                />
+              </div>
               <div className="sm:col-span-2">
+                <div className="mb-3">
+                  <Acord id="bk-acord" bifat={acord} schimba={setAcord} />
+                </div>
                 {!areInspiratie && (
                   <p className="mb-3 font-mono text-[11px] text-ink/60">
                     Adaugă cel puțin o poză sau o notă ca să poți trimite cererea.
@@ -419,8 +479,8 @@ function SectiuneProgramari() {
               Cum funcționează
             </p>
             <p className="mt-2 leading-relaxed text-cream/90">
-              Completezi formularul, iar eu îți scriu ca să stabilim împreună ziua, ora, designul și
-              tariful potrivit pentru ce îți dorești.
+              Alegi ora și îmi trimiți inspirația. Eu îți țin ora ocupată, mă uit la model și îți
+              scriu cu prețul. Programarea e sigură când ți-o confirm.
             </p>
           </div>
           <div className="border-4 border-ink bg-mustard p-6">
@@ -446,7 +506,7 @@ const intrebariFrecvente: { intrebare: string; raspuns: string }[] = [
   {
     intrebare: "Unde te găsesc?",
     raspuns:
-      "În zona Iulius Mall, cartierul Mărăști. Adresa exactă ți-o trimit când confirmăm programarea.",
+      "În zona Iulius Mall, cartierul Mărăști. Adresa exactă ți-o trimit pe telefon după programare.",
   },
   {
     intrebare: "Ce se întâmplă dacă se rupe o unghie?",
@@ -802,21 +862,7 @@ function Index() {
         <SectiuneFaq />
       </main>
 
-      {/* FOOTER */}
-      <footer className="border-t-4 border-ink bg-ink py-8 text-cream">
-        <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-3 px-5 sm:flex-row sm:items-center sm:px-8">
-          <p className="font-logo text-2xl">
-            Mind <span className="text-vermilion">&amp;</span> Mani{" "}
-            <span className="text-cream/50">by Ioana</span>
-          </p>
-          <p className="font-mono text-[11px] font-bold uppercase tracking-[0.2em] text-cream/50">
-            <span className="font-display text-base font-normal normal-case tracking-wide">
-              {INSTAGRAM_HANDLE}
-            </span>{" "}
-            · © 2026
-          </p>
-        </div>
-      </footer>
+      <SiteFooter />
     </div>
   );
 }

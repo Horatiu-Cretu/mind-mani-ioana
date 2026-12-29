@@ -169,7 +169,7 @@ export function PisicaPopup({
   }, [ascunsa]);
 
   return (
-    <div className="fixed bottom-3 right-3 z-50 flex flex-col items-end gap-3 sm:bottom-6 sm:right-6">
+    <div className="pisica pointer-events-none fixed bottom-3 right-3 z-50 flex [&_button]:pointer-events-auto flex-col items-end gap-3 sm:bottom-6 sm:right-6">
       {deasupra}
       {ascunsa ? (
         <button

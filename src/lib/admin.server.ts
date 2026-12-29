@@ -70,13 +70,11 @@ export async function agenda(de: string, pana: string) {
   return {
     programari: programari.rows.map(spreClient),
     cereri: cereri.rows.map(spreClient),
-    blocari: blocari.rows.map(
-      (r): Blocare => ({
-        ...r,
-        inceput: new Date(r.inceput).toISOString(),
-        sfarsit: new Date(r.sfarsit).toISOString(),
-      }),
-    ),
+    blocari: blocari.rows.map((r): Blocare => ({
+      ...r,
+      inceput: new Date(r.inceput).toISOString(),
+      sfarsit: new Date(r.sfarsit).toISOString(),
+    })),
   };
 }
 
