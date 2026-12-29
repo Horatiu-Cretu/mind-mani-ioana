@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import { PROGRAMARI } from "@/config/programari";
 import { iaAgenda, iesire, schimba, stergeBlocare, stergeProgramare } from "@/lib/admin.functions";
@@ -14,6 +14,7 @@ import {
   type Slot,
 } from "@/lib/sloturi";
 import { FormularBlocare, FormularProgramare, type Prefill } from "./formulare";
+import { Notificari } from "./notificari";
 import { butonCls, butonTareCls, ButonSigur, Panou } from "./piese";
 
 type Deschis =
@@ -35,6 +36,12 @@ function luni(data: string) {
 const ore = (p: { inceput: string; sfarsit: string }) =>
   `${oraLocala(new Date(p.inceput))}–${oraLocala(new Date(p.sfarsit))}`;
 
+// Ziua din linkul unei notificări: /admin?data=2027-01-09
+function ziDinLink(url: string) {
+  const d = new URL(url).searchParams.get("data");
+  return d && /^\d{4}-\d{2}-\d{2}$/.test(d) ? d : null;
+}
+
 function ramas(pana: string) {
   const minute = Math.max(0, Math.round((Date.parse(pana) - Date.now()) / 60_000));
   return minute >= 60 ? `${Math.floor(minute / 60)} h` : `${minute} min`;
@@ -48,6 +55,29 @@ export function Agenda({ iesit }: { iesit: () => void }) {
   const [anunt, setAnunt] = useState<Anunt | null>(null);
   const [ocupat, setOcupat] = useState(false);
   const client = useQueryClient();
+
+  // Atingerea unei notificări duce la ziua programării, fie că aplicația era deschisă sau nu
+  useEffect(() => {
+    const mergi = (url: string) => {
+      const d = ziDinLink(url);
+      if (d) {
+        setData(d);
+        setVedere("zi");
+      }
+      void client.invalidateQueries({ queryKey: ["agenda"] });
+    };
+    if (location.search) {
+      mergi(location.href);
+      history.replaceState(history.state, "", "/admin");
+    }
+    const sw = navigator.serviceWorker as ServiceWorkerContainer | undefined;
+    const asculta = (e: MessageEvent) => {
+      const m = e.data as { tip?: string; url?: string } | null;
+      if (m?.tip === "deschide" && m.url) mergi(m.url);
+    };
+    sw?.addEventListener("message", asculta);
+    return () => sw?.removeEventListener("message", asculta);
+  }, [client]);
 
   const start = luni(data);
   const zile = useMemo(() => Array.from({ length: 7 }, (_, i) => adaugaZile(start, i)), [start]);
@@ -344,6 +374,7 @@ export function Agenda({ iesit }: { iesit: () => void }) {
                 </section>
               );
             })}
+        <Notificari />
         <button
           type="button"
           className="mt-6 py-2 text-sm underline underline-offset-2"

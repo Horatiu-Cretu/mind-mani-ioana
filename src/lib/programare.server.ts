@@ -1,6 +1,7 @@
 import { PROGRAMARI } from "@/config/programari";
 import { baza, esteSuprapunere, type Executor } from "./db.server";
 import { emailIoana, escapeHtml, trimiteEmail, type Email } from "./email.server";
+import { notifica } from "./push.server";
 import { numeServiciu, pretRapid } from "./preturi";
 import {
   durataServiciu,
@@ -208,6 +209,12 @@ export async function rezervaRapid(date: DateRapide, observatii: string | undefi
   if (!r.ok) return r;
 
   const zi = formateazaZi(r.slot.data);
+  // Pornește odată cu emailul, ca să nu aștepte clienta după amândouă pe rând
+  const push = notifica({
+    titlu: `Programare nouă: ${date.nume}`,
+    text: `${zi}, ${r.slot.ora}–${r.slot.sfarsit}\n${serviciu}`,
+    data: r.slot.data,
+  });
   try {
     await trimiteEmail(
       construiesteEmail({
@@ -228,6 +235,7 @@ export async function rezervaRapid(date: DateRapide, observatii: string | undefi
     // Programarea e deja în calendarul Ioanei: un email căzut nu o anulează
     console.error("Programare salvată, dar emailul nu a plecat:", e);
   }
+  await push;
   return { ok: true as const };
 }
 
@@ -266,5 +274,11 @@ export async function cereCuPoze(date: DatePoze) {
     await (await baza()).query("delete from programari where id = $1", [r.id]);
     throw new Error("Nu am putut trimite cererea acum. Încearcă din nou.");
   }
+  // După email, nu înainte: dacă emailul cu poze cade, cererea se șterge
+  await notifica({
+    titlu: `De confirmat: ${date.name}`,
+    text: `${zi}, ${r.slot.ora}–${r.slot.sfarsit}\nȚinută până ${oraLocala(expira)}, ${formateazaZi(dataLocala(expira))}`,
+    data: r.slot.data,
+  });
   return { ok: true as const };
 }

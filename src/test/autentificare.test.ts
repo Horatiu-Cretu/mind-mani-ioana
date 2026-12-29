@@ -49,6 +49,9 @@ describe("intrarea în aplicație", () => {
     await verificaParola(PAROLA);
     vi.stubEnv("ADMIN_PASSWORD", "alta parola");
     expect(await esteAdmin()).toBe(false);
+    // Prima intrare cu parola nouă șterge sesiunile vechi, cu tot cu notificările lor
+    await verificaParola("alta parola");
+    expect((await (await baza()).query("select 1 from sesiuni")).rows).toHaveLength(1);
   });
 
   it("respinge un cookie inventat și o sesiune expirată", async () => {

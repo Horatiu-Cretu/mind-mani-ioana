@@ -84,6 +84,22 @@ const MIGRARI: string[] = [
     creat_la timestamptz not null default now()
   );
   `,
+  // Notificări pe telefon
+  `
+  alter table sesiuni add column parola text;
+  create table chei_push (
+    id boolean primary key default true check (id),
+    publica text not null,
+    privata text not null
+  );
+  create table abonamente_push (
+    endpoint text primary key,
+    p256dh text not null,
+    auth text not null,
+    sesiune text not null references sesiuni (token_hash) on delete cascade,
+    creat_la timestamptz not null default now()
+  );
+  `,
 ];
 
 async function migreaza(baza: Baza) {

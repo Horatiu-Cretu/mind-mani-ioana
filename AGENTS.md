@@ -18,6 +18,7 @@
 ## Admin app (/admin)
 - For Ioana, phone first. Login = one password from `ADMIN_PASSWORD` (Vercel env var; "test" in dev), with wrong attempts limited per IP. Never write the password in code or docs: the repo may be public. Every function in src/lib/admin.functions.ts must go through `protejat()`.
 - Never track or show the cookie banner on /admin.
+- Push: src/lib/push.server.ts + public/admin-sw.js. VAPID keys are generated once and kept in the database (never replace them: every phone would have to subscribe again). Subscriptions die with their session. `notifica` never throws. web-push 4 has named exports only; its @types are still for v3.
 
 ## Privacy
 - Nothing from Google Analytics or Amplitude may load before "Accept" in the banner. Send events with `urmareste` from src/lib/amplitude.ts, never `track` directly.

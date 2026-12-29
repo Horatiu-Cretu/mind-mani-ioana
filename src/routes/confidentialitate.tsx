@@ -71,9 +71,12 @@ function Confidentialitate() {
         <Sectiune titlu="Cine mai are acces">
           <p>
             Doar eu și serviciile tehnice pe care rulează site-ul: Vercel (găzduire), Neon (baza de
-            date) și Resend (trimiterea emailurilor), plus furnizorul meu de email. Unele dintre ele
-            sunt companii din SUA, caz în care transferul se face pe baza garanțiilor prevăzute de
-            GDPR.
+            date) și Resend (trimiterea emailurilor), plus furnizorul meu de email. Când te
+            programezi, primesc și o notificare pe telefon, prin Apple sau Google; mesajul e
+            criptat, deci ele nu îl pot citi. Când te programezi, primesc și o notificare pe
+            telefon, prin Apple sau Google; mesajul e criptat, deci ele nu îl pot citi. Unele dintre
+            ele sunt companii din SUA, caz în care transferul se face pe baza garanțiilor prevăzute
+            de GDPR.
           </p>
         </Sectiune>
 

@@ -1,4 +1,4 @@
-import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
+import { createHash, randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
 import { deleteCookie, getCookie, getRequestIP, setCookie } from "@tanstack/react-start/server";
 import { baza } from "./db.server";
 
@@ -22,6 +22,10 @@ function parola() {
 
 // Parola intră în amprentă, deci schimbarea ei închide singură toate sesiunile vechi
 const amprentaSesiune = (token: string, p: string) => amprenta(`${token}:${p}`);
+
+// Lentă intenționat (scrypt): spune doar dacă o sesiune e făcută cu parola de acum, fără ca parola
+// să poată fi ghicită repede din baza de date
+const amprentaParola = (p: string) => scryptSync(p, "mind-mani-sesiuni", 32).toString("hex");
 
 export type RaspunsIntrare =
   { ok: true } | { ok: false; motiv: "gresita" | "prea_multe" | "nesetata" };
@@ -55,10 +59,15 @@ export async function verificaParola(scrisa: string): Promise<RaspunsIntrare> {
       return { ok: false, motiv: "gresita" };
     }
     await tx.query("delete from incercari_login where ip_hash = $1", [ip]);
+    // Sesiunile făcute cu altă parolă nu mai deschid nimic, dar telefoanele lor ar primi în
+    // continuare notificări cu numele clientelor, deci le ștergem de tot
+    await tx.query("delete from sesiuni where parola is distinct from $1", [
+      amprentaParola(corecta),
+    ]);
     await tx.query(
-      `insert into sesiuni (token_hash, expira_la)
-       values ($1, now() + make_interval(days => $2::int))`,
-      [amprentaSesiune(token, corecta), ZILE_SESIUNE],
+      `insert into sesiuni (token_hash, parola, expira_la)
+       values ($1, $2, now() + make_interval(days => $3::int))`,
+      [amprentaSesiune(token, corecta), amprentaParola(corecta), ZILE_SESIUNE],
     );
     return { ok: true };
   });
@@ -75,20 +84,26 @@ export async function verificaParola(scrisa: string): Promise<RaspunsIntrare> {
   return rezultat;
 }
 
-export async function esteAdmin() {
+// Amprenta sesiunii deschise acum, sau null. Notificările unui telefon se leagă de ea.
+export async function sesiuneCurenta() {
   const token = getCookie(COOKIE);
   const p = parola();
-  if (!token || !p) return false;
+  if (!token || !p) return null;
+  const hash = amprentaSesiune(token, p);
   const { rows } = await (
     await baza()
-  ).query("select 1 from sesiuni where token_hash = $1 and expira_la > now()", [
-    amprentaSesiune(token, p),
-  ]);
-  return rows.length > 0;
+  ).query("select 1 from sesiuni where token_hash = $1 and expira_la > now()", [hash]);
+  return rows.length > 0 ? hash : null;
+}
+
+export async function esteAdmin() {
+  return (await sesiuneCurenta()) !== null;
 }
 
 export async function cereAdmin() {
-  if (!(await esteAdmin())) throw new Error("NEAUTENTIFICAT");
+  const hash = await sesiuneCurenta();
+  if (!hash) throw new Error("NEAUTENTIFICAT");
+  return hash;
 }
 
 export async function iesi() {

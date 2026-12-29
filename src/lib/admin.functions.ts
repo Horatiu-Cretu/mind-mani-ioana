@@ -94,3 +94,48 @@ export const stergeBlocare = createServerFn({ method: "POST" })
     await (await protejat()).deblocheaza(data.id);
     return { ok: true };
   });
+
+async function protejatPush() {
+  const { cereAdmin } = await import("./autentificare.server");
+  const sesiune = await cereAdmin();
+  return { sesiune, push: await import("./push.server") };
+}
+const ENDPOINT = z.string().url().max(1000);
+
+export const iaCheiePush = createServerFn({ method: "GET" }).handler(async () => ({
+  cheie: await (await protejatPush()).push.cheiePublica(),
+}));
+
+export const aboneazaTelefon = createServerFn({ method: "POST" })
+  .inputValidator((d) =>
+    z
+      .object({
+        endpoint: ENDPOINT,
+        p256dh: z.string().min(1).max(200),
+        auth: z.string().min(1).max(100),
+      })
+      .parse(d),
+  )
+  .handler(async ({ data }) => {
+    const { push, sesiune } = await protejatPush();
+    await push.aboneaza(data, sesiune);
+    return { ok: true };
+  });
+
+export const dezaboneazaTelefon = createServerFn({ method: "POST" })
+  .inputValidator((d) => z.object({ endpoint: ENDPOINT }).parse(d))
+  .handler(async ({ data }) => {
+    await (await protejatPush()).push.dezaboneaza(data.endpoint);
+    return { ok: true };
+  });
+
+export const trimiteProba = createServerFn({ method: "POST" })
+  .inputValidator((d) => z.object({ endpoint: ENDPOINT }).parse(d))
+  .handler(async ({ data }) => ({
+    trimise: await (
+      await protejatPush()
+    ).push.notifica(
+      { titlu: "Merge! 💅", text: "Aici vei vedea programările noi." },
+      data.endpoint,
+    ),
+  }));
