@@ -9,6 +9,9 @@ const ORA_MS = 60 * 60_000;
 // Un slot e identificat prin data și ora locală: „2026-10-26T17:00”
 export const SLOT_PATTERN = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/;
 
+// Un interval deja ocupat (programare sau blocare), în milisecunde
+export type Interval = { inceput: number; sfarsit: number };
+
 export type Slot = { id: string; data: string; ora: string; sfarsit: string; inceput: Date };
 
 function minute(ora: string) {
@@ -63,7 +66,7 @@ export function momentLocal(data: string, ora: string) {
   return new Date(ghicit - decalajMs(prima));
 }
 
-function adaugaZile(data: string, zile: number) {
+export function adaugaZile(data: string, zile: number) {
   const [an, luna, zi] = data.split("-").map(Number);
   return new Date(Date.UTC(an ?? 0, (luna ?? 1) - 1, (zi ?? 1) + zile)).toISOString().slice(0, 10);
 }
@@ -100,6 +103,7 @@ function construiesteSlot(data: string, ora: string, durata: number): Slot {
 export function sloturiDisponibile(
   acum = new Date(),
   durata: number = PROGRAMARI.durataSlotMinute,
+  ocupate: readonly Interval[] = [],
 ): Slot[] {
   const primul = acum.getTime() + PROGRAMARI.preavizMinimOre * ORA_MS;
   const azi = dataLocala(acum);
@@ -112,15 +116,42 @@ export function sloturiDisponibile(
       for (let m = minute(inceputBloc); m + durata <= sfarsitBloc; m += durata) {
         if (m + durata > minute(PROGRAMARI.sfarsitMaxim)) continue;
         const slot = construiesteSlot(data, oraDinMinute(m), durata);
-        if (slot.inceput.getTime() >= primul) rezultat.push(slot);
+        const t = slot.inceput.getTime();
+        if (t < primul) continue;
+        if (ocupate.some((o) => t < o.sfarsit && t + durata * 60_000 > o.inceput)) continue;
+        rezultat.push(slot);
       }
     }
   }
   return rezultat;
 }
 
-export function gasesteSlot(id: string, durata: number, acum = new Date()) {
-  return sloturiDisponibile(acum, durata).find((s) => s.id === id) ?? null;
+export function gasesteSlot(
+  id: string,
+  durata: number,
+  acum = new Date(),
+  ocupate: readonly Interval[] = [],
+) {
+  return sloturiDisponibile(acum, durata, ocupate).find((s) => s.id === id) ?? null;
+}
+
+// Până când o cerere neconfirmată ține ora ocupată
+export function expirareCerere(inceput: Date, acum = new Date()) {
+  return new Date(
+    Math.min(
+      acum.getTime() + PROGRAMARI.expirareCerereOre * ORA_MS,
+      inceput.getTime() - PROGRAMARI.expirareInainteOre * ORA_MS,
+    ),
+  );
+}
+
+export function oraLocala(moment: Date) {
+  return new Intl.DateTimeFormat("ro-RO", {
+    timeZone: PROGRAMARI.fusOrar,
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).format(moment);
 }
 
 export function formateazaZi(data: string) {

@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import { SLOT_PATTERN } from "./sloturi";
 
 // Pozele trec doar prin memorie: sunt atașate emailului și nu se salvează nicăieri pe server
 // ~512 KB per poză (în base64), deci maxim ~1,5 MB de poze pe email
@@ -19,70 +20,16 @@ const requestSchema = z.object({
         .regex(/^[A-Za-z0-9+/]+=*$/),
     )
     .max(3),
+  slot: z.string().regex(SLOT_PATTERN),
+  confidentialitate: z.literal(true),
+  website: z.string().max(200).optional(),
 });
-
-type BookingRequest = z.infer<typeof requestSchema>;
-
-function buildHtml(data: BookingRequest, escapeHtml: (value: string) => string) {
-  const name = escapeHtml(data.name);
-  const phone = escapeHtml(data.phone);
-  const notes = data.notes ? escapeHtml(data.notes).replace(/\n/g, "<br>") : "";
-  const photos = data.photos
-    .map(
-      (_, i) =>
-        `<img src="cid:poza-${i + 1}" alt="Inspirație ${i + 1}" style="max-width:100%;margin:0 0 12px;border:2px solid #111">`,
-    )
-    .join("");
-  return `
-    <div style="font-family:Arial,sans-serif;font-size:15px;line-height:1.5;color:#111">
-      <h2 style="margin:0 0 16px">Cerere nouă de programare 💅</h2>
-      <p style="margin:0"><strong>Nume:</strong> ${name}</p>
-      <p style="margin:0"><strong>Telefon:</strong> <a href="tel:${phone}">${phone}</a></p>
-      <div style="height:16px"></div>
-      ${notes ? `<p style="margin:0 0 16px"><strong>Note:</strong><br>${notes}</p>` : ""}
-      ${photos ? `<p style="margin:0 0 8px"><strong>Inspirație:</strong></p>${photos}` : ""}
-    </div>`;
-}
-
-function buildText(data: BookingRequest) {
-  return [
-    "Cerere nouă de programare",
-    "",
-    `Nume: ${data.name}`,
-    `Telefon: ${data.phone}`,
-    data.notes ? `\nNote: ${data.notes}` : "",
-    data.photos.length ? `\nPoze inspirație: ${data.photos.length} (atașate)` : "",
-  ]
-    .filter((line) => line !== "")
-    .join("\n");
-}
 
 export const sendBookingRequest = createServerFn({ method: "POST" })
   .inputValidator((data) => requestSchema.parse(data))
   .handler(async ({ data }) => {
-    const { trimiteEmail, escapeHtml } = await import("./email.server");
-    const to = process.env["BOOKING_EMAIL_TO"];
-    if (!process.env["RESEND_API_KEY"] || !to) {
-      console.error("RESEND_API_KEY sau BOOKING_EMAIL_TO lipsește din environment.");
-      throw new Error("Trimiterea cererii nu este configurată încă.");
-    }
-
-    try {
-      await trimiteEmail({
-        to,
-        subject: `Cerere nouă: ${data.name}`,
-        html: buildHtml(data, escapeHtml),
-        text: buildText(data),
-        attachments: data.photos.map((content, i) => ({
-          filename: `inspiratie-${i + 1}.jpg`,
-          content,
-          content_type: "image/jpeg",
-          content_id: `poza-${i + 1}`,
-        })),
-      });
-    } catch {
-      throw new Error("Nu am putut trimite cererea acum. Încearcă din nou.");
-    }
-
-    return { ok: true };
+    if (data.website) return { ok: true as const };
+    const { cereCuPoze } = await import("./programare.server");
+    const { name, phone, notes, photos, slot } = data;
+    return cereCuPoze({ name, phone, notes: notes || undefined, photos, slot });
   });

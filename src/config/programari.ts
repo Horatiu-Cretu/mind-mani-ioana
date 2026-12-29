@@ -1,4 +1,4 @@
-// Programul pentru programarea rapidă (doar N0–N2). Sursa unică de adevăr pentru sloturi:
+// Programul pentru programări. Sursa unică de adevăr pentru sloturi:
 // calendarul de pe site și verificarea de pe server citesc de aici. Orele sunt în ora României.
 
 export type ZiSaptamana = "luni" | "marti" | "miercuri" | "joi" | "vineri" | "sambata" | "duminica";
@@ -14,6 +14,17 @@ export const PROGRAMARI = {
   preavizMinimOre: 12,
   // Câte zile calendaristice în avans se poate rezerva, socotite de azi (ultima zi e inclusă întreagă)
   maxZileAvans: 90,
+
+  // Cererile cu poze țin ora ocupată până le confirmă Ioana: cel mult atâtea ore de la trimitere...
+  expirareCerereOre: 24,
+  // ...dar nu mai târziu de atâtea ore înainte de programare
+  expirareInainteOre: 3,
+  // Protecție la rezervări false: programări viitoare active pe același număr de telefon
+  maxActivePeTelefon: 2,
+  // și cereri de pe site într-o oră, de la toată lumea la un loc
+  maxCereriPeOra: 12,
+  // Datele clientelor se șterg singure la atâtea luni după programare
+  pastrareLuni: 12,
 
   // Ora de început a fiecărui slot
   sloturi: {

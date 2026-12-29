@@ -22,8 +22,13 @@ function apiKey() {
   return key;
 }
 
+// Local, fără cheie Resend, emailurile se scriu în Terminal în loc să plece
+function doarInTerminal() {
+  return import.meta.env.DEV && import.meta.env.MODE !== "test" && !process.env["RESEND_API_KEY"];
+}
+
 export function emailIoana() {
-  const to = process.env["BOOKING_EMAIL_TO"];
+  const to = process.env["BOOKING_EMAIL_TO"] || (doarInTerminal() ? "test@localhost" : undefined);
   if (!to) {
     console.error("BOOKING_EMAIL_TO lipsește din environment.");
     throw new Error("Trimiterea emailurilor nu este configurată încă.");
@@ -32,6 +37,10 @@ export function emailIoana() {
 }
 
 export async function trimiteEmail(email: Email): Promise<string> {
+  if (doarInTerminal()) {
+    console.log(`\n📧 EMAIL (doar local, nu s-a trimis) → ${email.to}\n${email.subject}\n\n${email.text}\n`);
+    return "local";
+  }
   const response = await fetch(RESEND_URL, {
     method: "POST",
     headers: {
