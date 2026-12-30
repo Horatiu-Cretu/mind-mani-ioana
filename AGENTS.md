@@ -7,7 +7,7 @@
 - All colors live as @theme tokens in src/styles.css (cream/ink/vermilion/cobalt/mustard); components never hardcode colors. Retro print style: thick ink borders + flat offset shadows, no gradients.
 
 ## Booking
-- Hosting target for the booking calendar is Vercel. No Turnstile (removed; a captcha may come later), no cron: expired holds and old data are cleaned up inside normal requests.
+- Hosting target for the booking calendar is Vercel. No Turnstile (removed; a captcha may come later). Expired holds and old data are cleaned up inside normal requests, not by a cron.
 - Working hours live in the database (`program` table: `z0` Sunday … `z6` Saturday, or a date that replaces that day), edited by Ioana in "Orele mele" (src/components/admin/orele-mele.tsx). Never put hours back in code. src/config/programari.ts holds only the rules: durations, notice, booking window, hold expiry, limits, data retention. The public calendar and the server re-check both go through `sloturiDisponibile` in src/lib/sloturi.ts, in Europe/Bucharest time.
 - In the hours editor nothing above the grid may change height during a drag: the slot would land at another time.
 - Quick form = confirmed instantly. Photo form = `in_asteptare`, holds the slot for 24h or until 3h before the start, whichever is first; photos are only emailed, never stored.
@@ -19,6 +19,7 @@
 ## Admin app (/admin)
 - For Ioana, phone first. Login = one password from `ADMIN_PASSWORD` (Vercel env var; "test" in dev), with wrong attempts limited per IP. Never write the password in code or docs: the repo may be public. Every function in src/lib/admin.functions.ts must go through `protejat()`.
 - Never track or show the cookie banner on /admin.
+- Reminders: src/lib/mementouri.server.ts. Vercel Queues holds one message per booking until 30 min before it; Vercel Schedules (beta) fires `rulareZilnica` every evening for the "tomorrow" summary and re-plans the next 48h. Both are declared in vite.config.ts and consumed in src/nitro/cozi.ts. A queue message is only a clock: always re-read the booking, because it may have been moved or cancelled, and expect every message twice. Call `planifica()` after any code path that confirms or moves a booking. Do not poll the database on a short cron: it would keep Neon awake and use up its free hours.
 - Push: src/lib/push.server.ts + public/admin-sw.js. VAPID keys are generated once and kept in the database (never replace them: every phone would have to subscribe again). Subscriptions die with their session. `notifica` never throws. web-push 4 has named exports only; its @types are still for v3.
 
 ## Privacy

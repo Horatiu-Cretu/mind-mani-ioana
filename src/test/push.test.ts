@@ -75,7 +75,7 @@ describe("notificări", () => {
     await (await baza()).query("delete from sesiuni where token_hash = 's1'");
     expect(await abonati()).toBe(1);
     await (await baza()).query("update sesiuni set expira_la = now() - interval '1 second'");
-    expect(await notifica({ titlu: "x", text: "y" })).toBe(0);
+    expect(await notifica({ titlu: "x", text: "y" })).toEqual({ abonati: 0, trimise: 0 });
     expect(trimite).not.toHaveBeenCalled();
   });
 
@@ -86,7 +86,7 @@ describe("notificări", () => {
     telefon.generateKeys();
     const auth = randomBytes(16).toString("base64url");
     await aboneaza({ endpoint: E1, p256dh: telefon.getPublicKey("base64url"), auth }, "s1");
-    await notifica({ titlu: "Secret ăîșț", text: "y" }, E1);
+    await notifica({ titlu: "Secret ăîșț", text: "y" }, { doarEndpoint: E1 });
     const [abonament, continut, optiuni] = trimite.mock.calls[0]!;
     const cerere = webpush.generateRequestDetails(abonament, String(continut), optiuni);
     expect(cerere.body.toString()).not.toContain("Secret");

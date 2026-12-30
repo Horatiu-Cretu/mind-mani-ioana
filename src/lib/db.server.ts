@@ -121,6 +121,15 @@ const MIGRARI: string[] = [
     'Sărbători'
   );
   `,
+  // Mementouri: ora pentru care e pus unul în coadă și momentul în care a plecat
+  `
+  alter table programari add column memento_planificat timestamptz;
+  alter table programari add column memento_la timestamptz;
+  create table rezumate (
+    data date primary key,
+    trimis_la timestamptz not null default now()
+  );
+  `,
 ];
 
 async function migreaza(baza: Baza) {

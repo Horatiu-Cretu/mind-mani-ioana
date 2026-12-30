@@ -5,6 +5,7 @@ import { tanstackStart } from "@tanstack/react-start/plugin/vite";
 import viteReact from "@vitejs/plugin-react";
 import { nitro } from "nitro/vite";
 import { fileURLToPath } from "node:url";
+import { PROGRAMARI } from "./src/config/programari";
 
 export default defineConfig(({ command, mode }) => {
   // În dev, funcțiile de server citesc secretele din .env.local (vezi .env.example); în producție din env-ul Vercel
@@ -38,7 +39,33 @@ export default defineConfig(({ command, mode }) => {
       }),
       // Singurul loc unde e setat preset-ul: nitro scrie build-ul în .vercel/output (Build Output API).
       // Doar la build; în dev rulează Vite
-      ...(command === "build" ? [nitro({ preset: "vercel" })] : []),
+      ...(command === "build"
+        ? [
+            nitro({
+              preset: "vercel",
+              plugins: [fileURLToPath(new URL("./src/nitro/cozi.ts", import.meta.url))],
+              vercel: {
+                queues: {
+                  triggers: [
+                    { topic: PROGRAMARI.coadaMementouri, retryAfterSeconds: 60 },
+                    { topic: PROGRAMARI.coadaZilnica, retryAfterSeconds: 120 },
+                  ],
+                },
+                // Vercel Schedules (beta): merge pe planul gratuit și știe de ora de vară
+                config: {
+                  version: 3,
+                  schedules: {
+                    "rulare-zilnica": {
+                      schedule: `0 ${PROGRAMARI.rezumatOra} * * *`,
+                      timezone: PROGRAMARI.fusOrar,
+                      topic: PROGRAMARI.coadaZilnica,
+                    },
+                  },
+                } as object as { version: 3 },
+              },
+            }),
+          ]
+        : []),
       viteReact(),
     ],
   };

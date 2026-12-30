@@ -2,6 +2,7 @@ import { PROGRAMARI } from "@/config/programari";
 import { baza, esteSuprapunere, type Executor } from "./db.server";
 import { citesteProgram } from "./program.server";
 import { emailIoana, escapeHtml, trimiteEmail, type Email } from "./email.server";
+import { planifica } from "./mementouri.server";
 import { notifica } from "./push.server";
 import { numeServiciu, pretRapid } from "./preturi";
 import {
@@ -244,7 +245,7 @@ export async function rezervaRapid(date: DateRapide, observatii: string | undefi
     // Programarea e deja în calendarul Ioanei: un email căzut nu o anulează
     console.error("Programare salvată, dar emailul nu a plecat:", e);
   }
-  await push;
+  await Promise.all([push, planifica()]);
   return { ok: true as const };
 }
 

@@ -22,4 +22,12 @@ export const PROGRAMARI = {
   maxCereriPeOra: 12,
   // Datele clientelor se șterg singure la atâtea luni după programare
   pastrareLuni: 12,
+
+  // Cu cât timp înainte de programare primește Ioana mementoul
+  mementoMinute: 30,
+  // Când primește, seara, programările de a doua zi (Vercel gratuit poate întârzia până la 15 minute)
+  rezumatOra: 19,
+  // Cozile Vercel prin care trec; schimbarea numelor pierde mesajele deja puse
+  coadaMementouri: "mementouri",
+  coadaZilnica: "rulare-zilnica",
 };

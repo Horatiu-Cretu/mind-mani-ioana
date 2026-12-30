@@ -65,16 +65,19 @@ export async function dezaboneaza(endpoint: string) {
 
 // Trimite pe toate telefoanele abonate. Nu aruncă niciodată: o notificare căzută nu are voie
 // să strice programarea unei cliente.
-export async function notifica(n: Notificare, doarEndpoint?: string) {
+export async function notifica(
+  n: Notificare,
+  optiuni: { doarEndpoint?: string; secundeValabil?: number } = {},
+): Promise<{ abonati: number; trimise: number }> {
   try {
     const b = await baza();
     const { rows } = await b.query<Abonament>(
       `select a.endpoint, a.p256dh, a.auth from abonamente_push a
        join sesiuni s on s.token_hash = a.sesiune and s.expira_la > now()
        where $1::text is null or a.endpoint = $1`,
-      [doarEndpoint ?? null],
+      [optiuni.doarEndpoint ?? null],
     );
-    if (!rows.length) return 0;
+    if (!rows.length) return { abonati: 0, trimise: 0 };
     const k = await chei();
     const trimise = await Promise.all(
       rows.map(async (a) => {
@@ -88,7 +91,7 @@ export async function notifica(n: Notificare, doarEndpoint?: string) {
                 publicKey: k.publica,
                 privateKey: k.privata,
               },
-              TTL: 24 * 60 * 60,
+              TTL: optiuni.secundeValabil ?? 24 * 60 * 60,
               urgency: "high",
               timeout: 5000,
             },
@@ -103,9 +106,9 @@ export async function notifica(n: Notificare, doarEndpoint?: string) {
         }
       }),
     );
-    return trimise.reduce<number>((s, x) => s + x, 0);
+    return { abonati: rows.length, trimise: trimise.reduce<number>((s, x) => s + x, 0) };
   } catch (e) {
     console.error("Notificările nu au mers:", e);
-    return 0;
+    return { abonati: 0, trimise: 0 };
   }
 }

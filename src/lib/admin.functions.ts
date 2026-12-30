@@ -173,11 +173,20 @@ export const dezaboneazaTelefon = createServerFn({ method: "POST" })
 
 export const trimiteProba = createServerFn({ method: "POST" })
   .inputValidator((d) => z.object({ endpoint: ENDPOINT }).parse(d))
-  .handler(async ({ data }) => ({
-    trimise: await (
-      await protejatPush()
-    ).push.notifica(
+  .handler(async ({ data }) => {
+    const { push } = await protejatPush();
+    return push.notifica(
       { titlu: "Merge! 💅", text: "Aici vei vedea programările noi." },
-      data.endpoint,
-    ),
-  }));
+      { doarEndpoint: data.endpoint },
+    );
+  });
+
+// Trece prin aceeași coadă ca mementourile adevărate, deci dovedește tot drumul
+export const testeazaMementoul = createServerFn({ method: "POST" })
+  .inputValidator((d) => z.object({ endpoint: ENDPOINT }).parse(d))
+  .handler(async ({ data }) => {
+    await protejatPush();
+    const { planificaProba } = await import("./mementouri.server");
+    await planificaProba(data.endpoint);
+    return { ok: true };
+  });

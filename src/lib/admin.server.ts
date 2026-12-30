@@ -1,4 +1,5 @@
 import { baza, esteSuprapunere } from "./db.server";
+import { planifica } from "./mementouri.server";
 import { blocheazaCalendarul, expiraCereri, stergeDateVechi } from "./programare.server";
 import { citesteProgram } from "./program.server";
 import { adaugaZile, momentLocal } from "./sloturi";
@@ -45,6 +46,8 @@ export async function agenda(de: string, pana: string) {
     await expiraCereri(tx);
     await stergeDateVechi(tx);
   });
+  // Prinde și ce a scăpat altfel: o coadă picată, programări de dinainte de mementouri
+  await planifica();
   const interval = [
     momentLocal(de, "00:00").toISOString(),
     momentLocal(adaugaZile(pana, 1), "00:00").toISOString(),
@@ -94,9 +97,9 @@ export async function schimbaStatus(
   status: keyof typeof DIN_CE,
 ): Promise<RaspunsAdmin> {
   try {
-    return await (
+    const r = await (
       await baza()
-    ).tranzactie(async (tx) => {
+    ).tranzactie<RaspunsAdmin>(async (tx) => {
       await blocheazaCalendarul(tx);
       const { rows } = await tx.query(
         `update programari set status = $2, expira_la = null, actualizat_la = now()
@@ -105,6 +108,8 @@ export async function schimbaStatus(
       );
       return rows.length ? { ok: true } : { ok: false, motiv: "schimbata" };
     });
+    if (r.ok && status === "confirmata") await planifica();
+    return r;
   } catch (e) {
     // O cerere expirată a cărei oră a fost luată între timp de altcineva
     if (esteSuprapunere(e)) return { ok: false, motiv: "ocupat" };
@@ -139,9 +144,9 @@ export async function salveaza(d: DateManuale): Promise<RaspunsAdmin> {
     d.observatii ?? null,
   ];
   try {
-    return await (
+    const r = await (
       await baza()
-    ).tranzactie(async (tx) => {
+    ).tranzactie<RaspunsAdmin>(async (tx) => {
       await blocheazaCalendarul(tx);
       if (!d.id) {
         await tx.query(
@@ -152,13 +157,17 @@ export async function salveaza(d: DateManuale): Promise<RaspunsAdmin> {
         return { ok: true };
       }
       const { rows } = await tx.query(
-        `update programari set inceput=$1, sfarsit=$2, nume=$3, telefon=$4, serviciu=$5, pret=$6,
+        // Mutată la altă oră, programarea are dreptul la un memento nou
+        `update programari set memento_la = case when inceput = $1 then memento_la end,
+           inceput=$1, sfarsit=$2, nume=$3, telefon=$4, serviciu=$5, pret=$6,
            observatii=$7, actualizat_la=now()
          where id = $8 and status in ('confirmata','in_asteptare') returning id`,
         [...valori, d.id],
       );
       return rows.length ? { ok: true } : { ok: false, motiv: "schimbata" };
     });
+    if (r.ok) await planifica();
+    return r;
   } catch (e) {
     if (esteSuprapunere(e)) return { ok: false, motiv: "ocupat" };
     throw e;

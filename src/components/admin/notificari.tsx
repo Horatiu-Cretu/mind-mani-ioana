@@ -3,8 +3,10 @@ import {
   aboneazaTelefon,
   dezaboneazaTelefon,
   iaCheiePush,
+  testeazaMementoul,
   trimiteProba,
 } from "@/lib/admin.functions";
+import { PROGRAMARI } from "@/config/programari";
 import { butonCls, butonTareCls } from "./piese";
 
 type Stare = "se-verifica" | "instaleaza" | "nesuportat" | "blocat" | "oprit" | "pornit";
@@ -102,6 +104,13 @@ export function Notificari() {
     );
   }
 
+  async function probaMemento() {
+    const e = (await reg?.pushManager.getSubscription())?.endpoint;
+    if (!e) return setStare("oprit");
+    await testeazaMementoul({ data: { endpoint: e } });
+    setMesaj("Vine într-un minut. Poți închide aplicația până atunci.");
+  }
+
   async function opreste() {
     setOcupat(true);
     setMesaj("");
@@ -130,7 +139,12 @@ export function Notificari() {
   if (stare === "pornit")
     return (
       <section aria-label="Notificări" className="mt-6 border-t-2 border-ink/30 pt-4">
-        <p className="text-sm">Notificările sunt pornite pe telefonul ăsta.</p>
+        <p className="font-bold">Notificările sunt pornite pe telefonul ăsta</p>
+        <ul className="mt-1 list-disc pl-5 text-sm leading-relaxed">
+          <li>imediat, la fiecare programare sau cerere nouă</li>
+          <li>seara, în jur de {PROGRAMARI.rezumatOra}:00, dacă ai programări a doua zi</li>
+          <li>cu {PROGRAMARI.mementoMinute} de minute înainte de fiecare programare</li>
+        </ul>
         <div className="mt-2 flex flex-wrap gap-2">
           <button
             type="button"
@@ -139,6 +153,16 @@ export function Notificari() {
             onClick={() => void proba().catch(() => setMesaj("Nu a mers. Încearcă din nou."))}
           >
             Trimite una de probă
+          </button>
+          <button
+            type="button"
+            disabled={ocupat}
+            className={butonCls}
+            onClick={() =>
+              void probaMemento().catch(() => setMesaj("Testul nu a pornit. Încearcă din nou."))
+            }
+          >
+            Testează mementoul
           </button>
           <button
             type="button"
